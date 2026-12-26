@@ -1,5 +1,5 @@
 --=============================================================
---  🦜 Tiendas Ara HUB · Jailbreak  ·  v2
+--  🦜 Tiendas Ara HUB · Jailbreak  ·  v2 (mejorada)
 --  Aimbot (clic derecho · teamcheck) · ESP multirol · Fly (pie/vehículo)
 --  LocalScript / ejecutor
 --
@@ -10,6 +10,7 @@
 --   4. ESP: marca uno, varios o los tres roles con las casillas.
 --   5. Clic derecho sobre un bind = borrarlo.
 --=============================================================
+
 if getgenv then
     local prev = getgenv().AraHub
     if type(prev) == "table" and type(prev.Unload) == "function" then
@@ -17,6 +18,7 @@ if getgenv then
     end
 end
 
+--// ============ SERVICIOS ============
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -31,6 +33,23 @@ local function getCam()
 end
 
 local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
+
+--// ============ HELPERS COMPAT LUA 5.4 ============
+local function CLAMP(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
+
+local function CLEAR_TABLE(t)
+    for k in pairs(t) do
+        t[k] = nil
+    end
+end
+
+local function ZERO3()
+    return Vector3.new(0, 0, 0)
+end
 
 --// ============ CONEXIONES ============
 local Conn = {}
@@ -85,14 +104,18 @@ local Config = {
         Enabled = false, Key = Enum.KeyCode.X,
         Roles = { Prisoner = true, Criminal = true, Police = true },
         Names = true, Dist = true, Health = true, MaxDist = 900,
+        Tracers = true, Box = true,
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
 }
 
 local function new(class, props, parent)
     local i = Instance.new(class)
-    for k, v in pairs(props) do i[k] = v end
-    i.Parent = parent
+    for k, v in pairs(props or {}) do
+        local ok, err = pcall(function() i[k] = v end)
+        if not ok then warn("[Ara] Prop invalida " .. tostring(k) .. ": " .. tostring(err)) end
+    end
+    if parent then i.Parent = parent end
     return i
 end
 
@@ -315,13 +338,13 @@ local function sliderWidget(parent, min, max, get, set)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
 
     local function render(v)
-        local a = math.clamp((v - min) / (max - min), 0, 1)
+        local a = CLAMP((v - min) / (max - min), 0, 1)
         fill.Size = UDim2.fromScale(a, 1)
         dot.Position = UDim2.new(a, 0, 0.5, 0)
         valueLabel.Text = tostring(math.floor(v + 0.5))
     end
     local function fromX(x)
-        local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+        local rel = CLAMP((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
         local v = min + (max - min) * rel
         set(v)
         render(v)
@@ -429,7 +452,7 @@ end
 
 --// ============ ESP ============
 local espData = {}
-local espCounter = nil
+local espCounter = nil   -- se inicializa en el menú (sección ESP)
 
 local function destroyESP(plr)
     local d = espData[plr]
@@ -437,6 +460,8 @@ local function destroyESP(plr)
     espData[plr] = nil
     if d.hl then pcall(function() d.hl:Destroy() end) end
     if d.bb then pcall(function() d.bb:Destroy() end) end
+    if d.tracer then pcall(function() d.tracer:Destroy() end) end
+    if d.box then pcall(function() d.box:Destroy() end) end
 end
 
 local function clearAllESP()
@@ -494,8 +519,41 @@ local function createESP(plr, role)
     }, barBg)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, healthFill)
 
+    -- Tracer (línea desde la cámara al jugador)
+    local tracer
+    if Config.ESP.Tracers then
+        pcall(function()
+            tracer = Instance.new("Beam")
+            tracer.Name = "AraTracer"
+            tracer.Attachment0 = Instance.new("Attachment")
+            tracer.Attachment1 = Instance.new("Attachment")
+            tracer.Attachment0.Parent = hrp
+            tracer.Attachment1.Parent = hrp
+            tracer.Color = ColorSequence.new(col)
+            tracer.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0.6) })
+            tracer.Width0 = 0.05
+            tracer.Width1 = 0.05
+            tracer.FaceCamera = true
+            tracer.Parent = Workspace
+        end)
+    end
+
+    -- Box 3D (esquinas)
+    local box
+    if Config.ESP.Box then
+        pcall(function()
+            box = Instance.new("SelectionBox")
+            box.Name = "AraBox"
+            box.Adornee = char
+            box.Color3 = col
+            box.LineThickness = 0.02
+            box.SurfaceTransparency = 1
+            box.Parent = char
+        end)
+    end
+
     espData[plr] = {
-        char = char, role = role, hl = hl, bb = bb,
+        char = char, role = role, hl = hl, bb = bb, tracer = tracer, box = box,
         nameLbl = nameLbl, distLbl = distLbl,
         healthBar = barBg, healthFill = healthFill,
     }
@@ -534,7 +592,7 @@ task.spawn(function()
                 for plr, d in pairs(espData) do
                     local role = roleOf(plr)
                     if role and Config.ESP.Roles[role] then
-                        count += 1
+                        count = count + 1
                         if d.role ~= role then
                             d.role = role
                             local col = roleColor(role)
@@ -543,6 +601,12 @@ task.spawn(function()
                                 d.hl.OutlineColor = col
                             end
                             d.nameLbl.TextColor3 = col
+                            if d.box then d.box.Color3 = col end
+                            if d.tracer then
+                                pcall(function()
+                                    d.tracer.Color = ColorSequence.new(col)
+                                end)
+                            end
                         end
                         local char = plr.Character
                         local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -556,9 +620,24 @@ task.spawn(function()
                             d.nameLbl.Visible = Config.ESP.Names
                             d.distLbl.Visible = Config.ESP.Dist
                             d.distLbl.Text = string.format("%d m", math.floor(dist))
+
+                            -- Tracer: conectar cámara → jugador
+                            if d.tracer then
+                                d.tracer.Enabled = visible and Config.ESP.Tracers
+                                if visible and Config.ESP.Tracers then
+                                    pcall(function()
+                                        d.tracer.Attachment0.WorldPosition = hrp.Position
+                                        d.tracer.Attachment1.WorldPosition = cam.CFrame.Position
+                                    end)
+                                end
+                            end
+
+                            -- Box
+                            if d.box then d.box.Enabled = visible and Config.ESP.Box end
+
                             if d.healthBar then
                                 d.healthBar.Visible = Config.ESP.Health
-                                local frac = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+                                local frac = CLAMP(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
                                 d.healthFill.Size = UDim2.fromScale(frac, 1)
                                 d.healthFill.BackgroundColor3 = Theme.Bad:Lerp(Theme.Good, frac)
                             end
@@ -586,22 +665,41 @@ local FOVCircle = new("Frame", {
     BackgroundTransparency = 1, Visible = false, ZIndex = 5,
 }, Screen)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, FOVCircle)
-local fovStroke = new("UIStroke", { Color = Theme.Accent, Thickness = 1, Transparency = 0.5 }, FOVCircle)
+local fovStroke = new("UIStroke", { Color = Theme.Accent, Thickness = 2, Transparency = 0.3 }, FOVCircle)
 
 local function getTarget()
     local cam = getCam()
     if not cam then return nil end
     local best, bestScore = nil, math.huge
     local mouse = UIS:GetMouseLocation()
+    local rayOrigin = cam.CFrame.Position
+
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LP and isAlive(plr) and passesAim(plr) then
-            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local sp, onScreen = cam:WorldToViewportPoint(hrp.Position)
+            local char = plr.Character
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local head = char:FindFirstChild("Head")
+            local targetPart = head or hrp   -- prioridad: cabeza
+
+            if targetPart then
+                local sp, onScreen = cam:WorldToViewportPoint(targetPart.Position)
                 if onScreen and sp.Z > 0 then
                     local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
                     if d <= Config.Aim.FOV and d < bestScore then
-                        best, bestScore = hrp, d
+                        -- Raycast: verificar línea de visión
+                        local ok, hit = pcall(function()
+                            local ray = Ray.new(rayOrigin, (targetPart.Position - rayOrigin).Unit * 1000)
+                            local hitPart = Workspace:FindPartOnRay(ray, LP.Character)
+                            return hitPart
+                        end)
+                        -- Si hay línea de visión (hit es nil o pertenece al objetivo), priorizar
+                        local score = d
+                        if ok and hit and hit:IsDescendantOf(char) then
+                            score = d - 50   -- bonificación por línea de visión
+                        end
+                        if score < bestScore then
+                            best, bestScore = targetPart, score
+                        end
                     end
                 end
             end
@@ -672,14 +770,14 @@ local function flyAttach(part, isVehicle)
 
     local bv = Instance.new("BodyVelocity")
     bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    bv.P = 8000
-    bv.Velocity = Vector3.zero
+    bv.P = 12000
+    bv.Velocity = ZERO3()
     bv.Parent = part
 
     local bg = Instance.new("BodyGyro")
     bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 4000
-    bg.D = 150
+    bg.P = 8000
+    bg.D = 200
     bg.CFrame = part.CFrame
     bg.Parent = part
 
@@ -707,14 +805,14 @@ local function flyStep()
     end
 
     local look = cam.CFrame
-    local move = Vector3.zero
-    if UIS:IsKeyDown(Enum.KeyCode.W) then move += look.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.S) then move -= look.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.D) then move += look.RightVector end
-    if UIS:IsKeyDown(Enum.KeyCode.A) then move -= look.RightVector end
-    if UIS:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
+    local move = ZERO3()
+    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + look.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - look.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + look.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - look.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
-        move -= Vector3.yAxis
+        move = move - Vector3.new(0, 1, 0)
     end
 
     local mag = move.Magnitude
@@ -735,7 +833,7 @@ local function stopFly()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if hum then hum.PlatformStand = false end
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp then pcall(function() hrp.AssemblyLinearVelocity = Vector3.zero end) end
+    if hrp then pcall(function() hrp.AssemblyLinearVelocity = ZERO3() end) end
 end
 
 local function startFly()
@@ -803,7 +901,7 @@ do
         { label = "Criminal", value = "Criminal" },
         { label = "Policia", value = "Police" },
     }, function() return Config.Aim.Role end, function(v) Config.Aim.Role = v end)
-    caption("El aim solo fija al equipo marcado.")
+    caption("El aim solo fija al equipo marcado. Prioriza cabeza.")
 
     local rFov = row("FOV", 44)
     sliderWidget(rFov, 30, 500, function() return Config.Aim.FOV end, function(v) Config.Aim.FOV = v end)
@@ -868,6 +966,12 @@ do
 
     local rH = row("Barra de vida")
     toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end)
+
+    local rT = row("Tracers (línea al jugador)")
+    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end)
+
+    local rB = row("Caja 3D (box ESP)")
+    toggleWidget(rB, function() return Config.ESP.Box end, function(v) Config.ESP.Box = v end)
 
     local rM = row("Distancia máxima", 44)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
@@ -955,7 +1059,7 @@ local function Unload()
     pcall(stopFly)
     pcall(clearAllESP)
     for _, c in ipairs(Conn) do pcall(function() c:Disconnect() end) end
-    table.clear(Conn)
+    CLEAR_TABLE(Conn)
     pcall(function() Screen:Destroy() end)
     if getgenv then getgenv().AraHub = nil end
 end
