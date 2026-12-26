@@ -1,7 +1,7 @@
 # script-jailbreak
 
 > **Estado:** activo. Repositorio de scripts LUA para **Jailbreak** (Roblox).  
-> **Script incluido:** `TiendasAraScript.lua` (v5.1.0) — hub con menú GUI, aimbot, ESP multirol, fly, noclip y persistencia en disco.
+> **Script incluido:** `TiendasAraScript.lua` (v5.1.1) — hub con menú GUI, aimbot, ESP multirol, fly, noclip y persistencia en disco. Compatible con ejecutores Lua 5.4.
 
 [![Lua](https://img.shields.io/badge/Lua-5.x-blue?logo=lua&logoColor=white)](https://www.lua.org/)
 [![Roblox](https://img.shields.io/badge/Roblox-Jailbreak-red?logo=roblox&logoColor=white)](https://www.roblox.com/)
@@ -68,7 +68,7 @@ script-jailbreak/
 ├── README.md               # Este archivo
 ├── .gitignore              # Ignorados de Git para proyectos LUA
 ├── AGENTS.md               # Reglas para agentes de IA
-├── TiendasAraScript.lua    # Script principal (v5.1.0)
+├── TiendasAraScript.lua    # Script principal (v5.1.1)
 ├── loader.lua              # Cargador para loadstring (Solara / Xeno)
 ├── version.json            # Metadata de versión para el cargador
 ├── src/                    # Scripts adicionales (por crear)
