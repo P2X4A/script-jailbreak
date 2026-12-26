@@ -111,9 +111,19 @@ local Config = {
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
     Rob = { Enabled = false, Key = Enum.KeyCode.B, Range = 20 },
+    Teleport = { Enabled = false },
+    AntiAFK = { Enabled = false },
 }
 
 local VERSION = "v2.0.0"
+
+local TELEPORT_LOCATIONS = {
+    { label = "Banco", pos = Vector3.new(-1014, 24, 1004) },
+    { label = "Museo", pos = Vector3.new(-980, 25, 1050) },
+    { label = "Policia", pos = Vector3.new(-1050, 20, 950) },
+    { label = "Aeropuerto", pos = Vector3.new(-1200, 20, 800) },
+    { label = "Spawn", pos = Vector3.new(-1000, 20, 1000) },
+}
 
 local function new(class, props, parent)
     local i = Instance.new(class)
@@ -777,9 +787,10 @@ local function flyAttach(part, isVehicle)
 
     local bg = Instance.new("BodyGyro")
     bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 10000
+    bg.P = 15000
     bg.D = 300
-    bg.CFrame = part.CFrame
+    local _, yRot, _ = part.CFrame:ToEulerAnglesYXZ()
+    bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
     bg.Parent = part
 
     fly.bv, fly.bg = bv, bg
@@ -807,11 +818,16 @@ local function flyStep()
 
     -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
     local camCF = cam.CFrame
+    local look = camCF.LookVector
+    local right = camCF.RightVector
+    -- Ignorar componente Y para movimiento horizontal (evita subir/bajar al mirar arriba/abajo)
+    look = Vector3.new(look.X, 0, look.Z)
+    right = Vector3.new(right.X, 0, right.Z)
     local move = ZERO3()
-    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - camCF.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + camCF.RightVector end
-    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - camCF.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + look end
+    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - look end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + right end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - right end
     if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
         move = move - Vector3.new(0, 1, 0)
@@ -821,7 +837,11 @@ local function flyStep()
     if mag > 0 then move = move / mag end
 
     fly.bv.Velocity = move * Config.Fly.Speed
-    fly.bg.CFrame = camCF
+
+    -- BodyGyro: solo rotación en Y (giro horizontal), no forzar orientación completa
+    -- Esto evita que el personaje se devuelva para atrás al girar la cámara
+    local _, yRot, _ = camCF:ToEulerAnglesYXZ()
+    fly.bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
 end
 
 local function stopFly()
@@ -883,9 +903,25 @@ local function setRob(v)
     Config.Rob.Enabled = v
 end
 
-local aimW, espW, flyW, robW
+local function setAntiAFK(v)
+    Config.AntiAFK.Enabled = v
+end
+
+local function teleportTo(pos)
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        pcall(function()
+            hrp.CFrame = CFrame.new(pos)
+        end)
+    end
+end
+
+local aimW, espW, flyW, robW, tpW, afkW
 local aimSeg, espSeg
 local roleChecks = {}
+local afkTick = 0
 
 --// ============ MENÚ ============
 section("MENÚ")
@@ -1011,6 +1047,75 @@ do
     caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
 end
 
+section("TELEPORT")
+do
+    local r = row("Teleport a ubicación", 34)
+    local tpBtnHolder = new("Frame", {
+        Size = UDim2.new(1, -20, 0, 26), Position = UDim2.fromOffset(12, 34), BackgroundTransparency = 1,
+    }, r)
+    new("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, tpBtnHolder)
+
+    local savedPos = nil
+    local function makeTpBtn(text, pos)
+        local b = new("TextButton", {
+            Text = text, Size = UDim2.new(1 / #TELEPORT_LOCATIONS, -4, 1, 0),
+            BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub, Font = Enum.Font.Gotham,
+            TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+        }, tpBtnHolder)
+        new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+        bind(b.MouseButton1Click, function()
+            teleportTo(pos)
+        end)
+        return b
+    end
+
+    for _, loc in ipairs(TELEPORT_LOCATIONS) do
+        makeTpBtn(loc.label, loc.pos)
+    end
+
+    local bSave = new("TextButton", {
+        Text = "Guardar", Size = UDim2.fromOffset(60, 22), Position = UDim2.new(1, -70, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Accent, TextColor3 = Theme.On,
+        Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+    }, r)
+    new("UICorner", { CornerRadius = UDim.new(0, 6) }, bSave)
+    bind(bSave.MouseButton1Click, function()
+        local char = LP.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            savedPos = hrp.Position
+            bSave.Text = "Guardado ✓"
+            task.delay(1.5, function()
+                if bSave.Text == "Guardado ✓" then bSave.Text = "Guardar" end
+            end)
+        end
+    end)
+
+    local bLoad = new("TextButton", {
+        Text = "Cargar", Size = UDim2.fromOffset(56, 22), Position = UDim2.new(1, -8, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub,
+        Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+    }, r)
+    new("UICorner", { CornerRadius = UDim.new(0, 6) }, bLoad)
+    bind(bLoad.MouseButton1Click, function()
+        if savedPos then teleportTo(savedPos) end
+    end)
+
+    caption("Las coordenadas son aproximadas del mapa base de Jailbreak. Usa Guardar/Cargar para tu posición personal.")
+end
+
+section("ANTI-AFK")
+do
+    local r = row("Anti-AFK (evitar expulsión por inactividad)")
+    afkW = toggleWidget(r, function() return Config.AntiAFK.Enabled end, setAntiAFK)
+    keybindWidget(r, function() return Config.MenuKey end, function(k) Config.MenuKey = k end)
+
+    caption("Mueve tu personaje ligeramente cada 30 segundos para evitar ser expulsado por inactividad.")
+end
+
 section("SISTEMA")
 do
     local r = row("Reconstruir ESP")
@@ -1071,6 +1176,23 @@ task.spawn(function()
     while Screen.Parent do
         task.wait(0.3)
         pcall(autoRobStep)
+    end
+end)
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(30)
+        if Config.AntiAFK.Enabled then
+            pcall(function()
+                local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.Jump = true
+                    task.wait(0.5)
+                    hum.Jump = false
+                end
+            end)
+            afkTick = afkTick + 1
+        end
     end
 end)
 
@@ -1136,6 +1258,7 @@ task.spawn(function()
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
         if robW then robW.render(Config.Rob.Enabled) end
+        if afkW then afkW.render(Config.AntiAFK.Enabled) end
         if aimSeg then aimSeg.render() end
     end
 end)
