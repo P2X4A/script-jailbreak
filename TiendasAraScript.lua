@@ -135,7 +135,81 @@ local function new(class, props, parent)
     return i
 end
 
---// ============ GUI ============
+--// ============ PANTALLA DE CARGA (INTRO) ============
+-- Se muestra brevemente y se destruye sola; nunca bloquea el Hub.
+local Intro = new("ScreenGui", {
+    Name = "AraIntro", ResetOnSpawn = false, IgnoreGuiInset = true,
+    DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, guiParent)
+
+local IntroBg = new("Frame", {
+    Name = "IntroBg", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
+    BackgroundColor3 = Theme.Bg, BorderSizePixel = 0,
+}, Intro)
+new("UICorner", { CornerRadius = UDim.new(0, 0) }, IntroBg)
+
+local IntroTitle = new("TextLabel", {
+    Name = "IntroTitle", Size = UDim2.new(0, 300, 0, 40), Position = UDim2.fromScale(0.5, 0.45),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+    Text = "🦜 Tiendas Ara HUB", Font = Enum.Font.GothamBlack, TextSize = 28,
+    TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Center,
+}, Intro)
+
+local IntroSub = new("TextLabel", {
+    Name = "IntroSub", Size = UDim2.new(0, 300, 0, 20), Position = UDim2.fromScale(0.5, 0.52),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+    Text = "Cargando...", Font = Enum.Font.GothamBold, TextSize = 16,
+    TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Center,
+}, Intro)
+
+local IntroBarContainer = new("Frame", {
+    Name = "IntroBarContainer", Size = UDim2.new(0, 300, 0, 8), Position = UDim2.fromScale(0.5, 0.58),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
+}, Intro)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, IntroBarContainer)
+
+local IntroBarFill = new("Frame", {
+    Name = "IntroBarFill", Size = UDim2.new(0, 0, 1, 0), Position = UDim2.fromScale(0, 0),
+    BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+}, IntroBarContainer)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, IntroBarFill)
+
+-- Inicializar transparencias para fade-in
+IntroBg.BackgroundTransparency = 1
+IntroTitle.TextTransparency = 1
+IntroSub.TextTransparency = 1
+IntroBarContainer.BackgroundTransparency = 1
+IntroBarFill.BackgroundTransparency = 1
+
+-- Animación de la intro (no bloquea el hilo principal)
+task.spawn(function()
+    local ok = pcall(function()
+        -- Fade-in
+        TweenService:Create(IntroBg, TweenInfo.new(0.5), { BackgroundTransparency = 0 }):Play()
+        task.wait(0.1)
+        TweenService:Create(IntroTitle, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+        TweenService:Create(IntroSub, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+        TweenService:Create(IntroBarContainer, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
+        TweenService:Create(IntroBarFill, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
+        task.wait(0.2)
+
+        -- Llenar barra de progreso
+        TweenService:Create(IntroBarFill, TweenInfo.new(1.5), { Size = UDim2.new(1, 0, 1, 0) }):Play()
+        task.wait(1.5)
+
+        -- Fade-out
+        TweenService:Create(IntroBg, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(IntroTitle, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+        TweenService:Create(IntroSub, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+        TweenService:Create(IntroBarContainer, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(IntroBarFill, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+        task.wait(0.5)
+    end)
+    if not ok then warn("[Ara] Error en animación de intro") end
+    pcall(function() Intro:Destroy() end)
+end)
+
+--// ============ GUI PRINCIPAL ============
 local Screen = new("ScreenGui", {
     Name = "AraHub", ResetOnSpawn = false, IgnoreGuiInset = true,
     DisplayOrder = 2147483000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
