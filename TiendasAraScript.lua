@@ -269,7 +269,7 @@ local function toggleWidget(parent, get, set, color)
     local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, track)
 
     local function render(v)
-        local trackColor = color or Theme.Accent\n        TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = v and trackColor or Theme.Off }):Play()
+        local trackColor = color or Theme.Accent`n        TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = v and trackColor or Theme.Off }):Play()
         TweenService:Create(knob, TweenInfo.new(0.18), {
             Position = v and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
         }):Play()
