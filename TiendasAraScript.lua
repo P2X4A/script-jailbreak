@@ -979,7 +979,7 @@ local function flyStep()
     if mag > 0 then move = move / mag end
 
     local newPos = hrp.Position + move * Config.Fly.Speed * 0.05
-    hrp.CFrame = CFrame.new(newPos) * CFrame.Angles(0, camCF:ToEulerAnglesYXZ(), 0)
+    hrp.CFrame = CFrame.new(newPos) * CFrame.Angles(0, camCF:ToOrientation(), 0)
 
     for _, partObj in ipairs(char:GetDescendants()) do
         if partObj:IsA("BasePart") then
@@ -1041,8 +1041,8 @@ local function teleportTo(pos)
 
     pcall(function()
         if hum then hum.PlatformStand = true end
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
+        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
     end)
 
     task.wait(0.05)
@@ -1064,11 +1064,11 @@ local robCacheTime = 0
 
 local function refreshRobCache()
     robCache = {}
-    robCacheTime = tick()
+    robCacheTime = os.clock()
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
             local parent = obj.Parent
-            if parent and parent:IsA("BasePart") then
+            if parent and parent:IsA("BasePart") and parent.Parent then
                 robCache[#robCache + 1] = obj
             end
         end
@@ -1099,7 +1099,7 @@ local function autoRobStep()
                     if obj:IsA("ProximityPrompt") then
                         fireproximityprompt(obj)
                     elseif obj:IsA("ClickDetector") then
-                        clickdetector(obj)
+                        fireclickdetector(obj)
                     end
                 end)
             end
