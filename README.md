@@ -1,8 +1,10 @@
 # script-jailbreak
 
-> **Estado:** esqueleto inicial. Repositorio de scripts LUA para Jailbreak (Roblox).
+> **Estado:** activo. Repositorio de scripts LUA para **Jailbreak** (Roblox).  
+> **Script incluido:** `TiendasAraScript.lua` (v3.0.0) — hub con menú GUI, aimbot, ESP multirol, esqueletos, fly y noclip.
 
 [![Lua](https://img.shields.io/badge/Lua-5.x-blue?logo=lua&logoColor=white)](https://www.lua.org/)
+[![Roblox](https://img.shields.io/badge/Roblox-Jailbreak-red?logo=roblox&logoColor=white)](https://www.roblox.com/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1-ff69b4.svg)](CODE_OF_CONDUCT.md)
 
@@ -10,31 +12,52 @@
 
 Repositorio dedicado a scripts LUA relacionados con **Jailbreak**. Punto de partida para el desarrollo, documentación y colaboración abierta bajo la licencia **GPL-3.0-or-later**.
 
-## Empezando
+El script principal (`TiendasAraScript.lua`) es un ejecutor LocalScript con una interfaz gráfica propia que permite activar/desactivar distintas funciones mediante binds de teclado y un menú desplegable.
 
-Estos pasos te permiten tener el proyecto corriendo en tu máquina local para propósitos de desarrollo y pruebas.
+## Características del script incluido
 
-### Prerrequisitos
+| Módulo | Descripción |
+|--------|-------------|
+| **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de movimiento de cámara. |
+| **ESP** | Resalta jugadores a través de paredes con `Highlight` y `BillboardGui`: nombre, distancia, barra de vida y máximo de distancia. Filtrado por roles (Prisionero, Criminal, Policía). |
+| **Esqueletos** | Dibuja el esqueleto de otros jugadores usando líneas (`Drawing`) o `Beam` como fallback, coloreados por rol. |
+| **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Incluye corrección anti-retroceso y anti-atrapamiento. |
+| **Noclip** | Desactiva colisiones del personaje local para atravesar paredes y objetos. |
+| **GUI** | Menú propio con tema oscuro, secciones, toggles, sliders, binds rebindables y contadores en tiempo real. |
 
-- [Lua 5.4](https://www.lua.org/download.html) (o una versión compatible) para probar los scripts localmente.
-- Un editor de texto o IDE (VS Code, Sublime Text, IntelliJ con plugin Lua, etc.).
+## Controles por defecto
 
-### Instalación
+| Acción | Tecla | Notas |
+|--------|-------|-------|
+| Mostrar / ocultar menú | `RightShift` | Abre/cierra el menú principal |
+| Aimbot (alternar) | `Z` | Mantén clic derecho para apuntar |
+| ESP (alternar) | `X` | Activa/desactiva resaltado de jugadores |
+| Fly (alternar) | `V` | Vuela a pie o en vehículo |
+| Noclip (alternar) | `N` | Atraviesa paredes (solo tu personaje) |
+| Borrar un bind | Clic derecho sobre el bind | En el menú, sobre cualquier tecla asignada |
+
+Todos los binds son rebindables desde el menú.
+
+## Requisitos
+
+- Un ejecutor de scripts compatible con Roblox (que soporte `getgenv`, `Drawing`, `gethui`, `sethiddenproperty`, etc.).
+- El juego **Jailbreak** de Roblox.
+
+## Uso
+
+1. Abre el ejecutor de scripts.
+2. Carga el archivo [`TiendasAraScript.lua`](TiendasAraScript.lua).
+3. Ejecútalo mientras estés en una partida de Jailbreak.
+4. Presiona `RightShift` para abrir el menú y activar las funciones deseadas.
 
 ```bash
 # Clona el repositorio
 git clone https://github.com/P2X4A/script-jailbreak.git
-
-# Entra al directorio
 cd script-jailbreak
 
-# Revisa los scripts disponibles
+# Revisa el script
 ls *.lua
 ```
-
-## Uso
-
-> El proyecto está en fase de esqueleto. Agrega tus archivos `.lua` en la raíz o en `src/` y ejecútalos con `lua nombre_del_script.lua`.
 
 ## Estructura del repositorio
 
@@ -45,10 +68,22 @@ script-jailbreak/
 ├── README.md               # Este archivo
 ├── .gitignore              # Ignorados de Git para proyectos LUA
 ├── AGENTS.md               # Reglas para agentes de IA
-├── src/                    # Scripts LUA fuente (por crear)
+├── TiendasAraScript.lua    # Script principal (v3.0.0)
+├── src/                    # Scripts adicionales (por crear)
 ├── docs/                   # Documentación adicional (por crear)
 └── tests/                  # Pruebas de los scripts (por crear)
 ```
+
+## Flujo de trabajo con Git (rama protegida)
+
+La rama `main` está **protegida**. Para subir cambios:
+
+1. Crea una rama desde `main`: `git checkout -b feature/nombre`
+2. Agrega/modifica archivos y commitea con [Conventional Commits](https://www.conventionalcommits.org/).
+3. Sube la rama: `git push -u origin feature/nombre`
+4. Abre un Pull Request hacia `main` y espera revisión antes de mergear.
+
+> Solo el dueño del repositorio y los colaboradores agregados pueden modificar directamente el repositorio. Cualquier cambio en `main` debe pasar por un Pull Request aprobado.
 
 ## Contribuir
 
@@ -56,7 +91,7 @@ Las contribuciones son bienvenidas. Por favor lee [`CONTRIBUTING.md`](.github/CO
 
 ## Código de Conducta
 
-Este proyecto adhiere al [Contributor Covenant Code of Conduct v2.1](CODE_OF_CONDUCT.md). Al participar, esperamos que cumplas con estos estándares. Por favor lee el archivo completo antes de contribuir.
+Este proyecto adhiere al [Contributor Covenant Code of Conduct v2.1](CODE_OF_CONDUCT.md).
 
 ## Seguridad
 
@@ -65,6 +100,10 @@ Si descubres una vulnerabilidad de seguridad, por favor lee [`SECURITY.md`](.git
 ## Licencia
 
 Este proyecto está bajo la licencia **GNU General Public License v3.0 o posterior**. Consulta el archivo [`LICENSE`](LICENSE) para más detalles.
+
+## Advertencia importante
+
+El uso de scripts que modifican el comportamiento de juegos en línea puede infringir los **Términos de Servicio de Roblox** y puede resultar en sanciones o baneos de cuenta. Úsalo bajo tu propia responsabilidad y solo en entornos donde tengas permiso para hacerlo. El autor del repositorio no se hace responsable del uso indebido de este script.
 
 ## Autores
 
