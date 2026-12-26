@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
+  "version": "5.1.1",
   "url": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
   "loader": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua",
-  "notes": "v2.0.0 - error de compilación en toggleWidget corregido (literal \\n reemplazado por salto de línea real). Colores ESP corregidos (Criminal = rojo, Policía = azul, Prisionero = naranja), checkboxes con colores de rol (verde), versión del HUB mostrada arriba, UI minimalista. Mismo enlace RAW."
+  "notes": "v5.1.1 - fix compatibilidad ejecutores Lua 5.4: eliminado sintaxis Luau (+=, math.clamp, table.clear) reemplazadas por CLAMP local y bucles manuales. Noclip agregado. UI pulida. Mismo enlace RAW."
 }

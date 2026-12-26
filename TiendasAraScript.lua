@@ -1,12 +1,12 @@
 --=============================================================
---  ­ƒª£ Tiendas Ara HUB ┬À Jailbreak  ┬À  v2 (Final)
---  Aimbot (clic derecho ┬À teamcheck) ┬À ESP multirol ┬À Fly (pie/veh├¡culo)
+--  🦜 Tiendas Ara HUB · Jailbreak  ·  v2 (Final)
+--  Aimbot (clic derecho · teamcheck) · ESP multirol · Fly (pie/vehículo)
 --  LocalScript / ejecutor
 --
 --  USO
 --   1. Ejecuta dentro de Jailbreak.
---   2. RightShift abre / cierra el men├║.
---   3. Z aimbot ┬À X ESP ┬À V fly (todo rebindable).
+--   2. RightShift abre / cierra el menú.
+--   3. Z aimbot · X ESP · V fly (todo rebindable).
 --   4. ESP: marca uno, varios o los tres roles con las casillas.
 --   5. Clic derecho sobre un bind = borrarlo.
 --=============================================================
@@ -91,10 +91,10 @@ local Theme = {
 }
 
 --// ============ ROLES (Colores ESP) ============
--- Polic├¡a = Azul, Prisionero = Naranja, Criminal = Rojo
+-- Policía = Azul, Prisionero = Naranja, Criminal = Verde
 local ROLES = {
     Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 0),  match = { "prison" } },
-    Criminal = { label = "Criminal",   color = Color3.fromRGB(255, 40, 60),   match = { "crim" } },
+    Criminal = { label = "Criminal",   color = Color3.fromRGB(50, 255, 50),   match = { "crim" } },
     Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
 local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
@@ -152,14 +152,14 @@ new("Frame", {
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
--- T├¡tulo principal
+-- Título principal
 new("TextLabel", {
-    Text = "­ƒª£ Tiendas Ara HUB", Size = UDim2.new(1, -120, 0, 22), Position = UDim2.fromOffset(16, 6),
+    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -120, 0, 22), Position = UDim2.fromOffset(16, 6),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 17,
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
--- Versi├│n arriba a la derecha del t├¡tulo
+-- Versión arriba a la derecha del título
 new("TextLabel", {
     Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.new(1, -70, 0, 8),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
@@ -167,19 +167,19 @@ new("TextLabel", {
 }, Header)
 
 new("TextLabel", {
-    Text = "Jailbreak ┬À ESP multirol ┬À Fly", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(16, 30),
+    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(16, 30),
     BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 11,
     TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
 new("TextLabel", {
-    Text = "Policia = Azul ┬À Prisionero = Naranja ┬À Criminal = Rojo", Size = UDim2.new(1, -120, 0, 12),
+    Text = "Policia = Azul · Prisionero = Naranja · Criminal = Verde", Size = UDim2.new(1, -120, 0, 12),
     Position = UDim2.fromOffset(16, 46), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
     TextSize = 10, TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
 local HideBtn = new("TextButton", {
-    Text = "ÔÇö", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
+    Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
     BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
     TextSize = 16, BorderSizePixel = 0, AutoButtonColor = false,
 }, Header)
@@ -255,7 +255,7 @@ local function row(text, height, pad)
     return f, lbl
 end
 
-local function toggleWidget(parent, get, set, color)
+local function toggleWidget(parent, get, set)
     local track = new("Frame", {
         Size = UDim2.fromOffset(42, 22), Position = UDim2.new(1, -10, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
@@ -269,7 +269,7 @@ local function toggleWidget(parent, get, set, color)
     local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, track)
 
     local function render(v)
-        local trackColor = color or Theme.Accent`n        TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = v and trackColor or Theme.Off }):Play()
+        TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = v and Theme.Accent or Theme.Off }):Play()
         TweenService:Create(knob, TweenInfo.new(0.18), {
             Position = v and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
         }):Play()
@@ -291,7 +291,7 @@ local function checkWidget(parent, get, set, color)
     new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
     local stroke = new("UIStroke", { Color = Theme.Stroke, Thickness = 1.5 }, box)
     local mark = new("TextLabel", {
-        Text = "Ô£ô", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        Text = "✓", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
         Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Theme.On, Visible = false,
     }, box)
     local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, box)
@@ -312,7 +312,7 @@ local function checkWidget(parent, get, set, color)
 end
 
 local listening = nil
-local function keyName(k) return k and k.Name or "ÔÇö" end
+local function keyName(k) return k and k.Name or "—" end
 
 local function keybindWidget(parent, get, set)
     local b = new("TextButton", {
@@ -744,7 +744,7 @@ bind(RunService.RenderStepped, function()
     end
 end)
 
---// ============ FLY (corregido: no devuelve para atr├ís) ============
+--// ============ FLY (corregido: no devuelve para atrás) ============
 local fly = {
     enabled = false,
     conn = nil,
@@ -817,7 +817,7 @@ local function flyStep()
         hum.PlatformStand = true
     end
 
-    -- Usar LookVector de la c├ímara para movimiento intuitivo (W = adelante)
+    -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
     local camCF = cam.CFrame
     local move = ZERO3()
     if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
@@ -895,10 +895,10 @@ local aimW, espW, flyW
 local aimSeg, espSeg
 local roleChecks = {}
 
---// ============ MEN├Ü ============
-section("MEN├Ü")
+--// ============ MENÚ ============
+section("MENÚ")
 do
-    local r = row("Mostrar / ocultar men├║")
+    local r = row("Mostrar / ocultar menú")
     keybindWidget(r, function() return Config.MenuKey end, function(k) Config.MenuKey = k end)
 end
 
@@ -930,7 +930,7 @@ do
     espW = toggleWidget(r, function() return Config.ESP.Enabled end, setESP)
     keybindWidget(r, function() return Config.ESP.Key end, function(k) Config.ESP.Key = k end)
 
-    local rQuick = row("Selecci├│n r├ípida")
+    local rQuick = row("Selección rápida")
     local function miniBtn(text, xoff, color)
         local b = new("TextButton", {
             Text = text, Size = UDim2.fromOffset(60, 22), Position = UDim2.new(1, xoff, 0.5, 0),
@@ -973,18 +973,18 @@ do
     caption("Marca los roles que quieras ver (uno, varios o los tres).")
 
     local rN = row("Mostrar nombre")
-    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end, Theme.Good)
+    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end)
 
     local rD = row("Mostrar distancia")
-    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end, Theme.Good)
+    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end)
 
     local rH = row("Barra de vida")
-    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end, Theme.Good)
+    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end)
 
-    local rT = row("Tracers (l├¡nea al jugador)")
-    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end, Theme.Good)
+    local rT = row("Tracers (línea al jugador)")
+    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end)
 
-    local rM = row("Distancia m├íxima", 46)
+    local rM = row("Distancia máxima", 46)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
 
     local rC = row("Objetivos", 30)
@@ -997,21 +997,21 @@ end
 
 section("FLY")
 do
-    local r = row("Fly (a pie y en veh├¡culo)")
+    local r = row("Fly (a pie y en vehículo)")
     flyW = toggleWidget(r, function() return Config.Fly.Enabled end, setFly)
     keybindWidget(r, function() return Config.Fly.Key end, function(k) Config.Fly.Key = k end)
 
     local rS = row("Velocidad", 46)
     sliderWidget(rS, 20, 400, function() return Config.Fly.Speed end, function(v) Config.Fly.Speed = v end)
 
-    caption("WASD se mueve ┬À Espacio sube ┬À Ctrl/Shift baja. Veh├¡culos se reenganchan solos.")
+    caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Vehículos se reenganchan solos.")
 end
 
 section("SISTEMA")
 do
     local r = row("Reconstruir ESP")
     local b = new("TextButton", {
-        Text = "Ôå╗", Size = UDim2.fromOffset(28, 22), Position = UDim2.new(1, -12, 0.5, 0),
+        Text = "↻", Size = UDim2.fromOffset(28, 22), Position = UDim2.new(1, -12, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
         Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
     }, r)
