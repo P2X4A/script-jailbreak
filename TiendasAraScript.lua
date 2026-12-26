@@ -24,6 +24,7 @@ local RunService       = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
 local Workspace        = game:GetService("Workspace")
+local Lighting         = game:GetService("Lighting")
 
 local UIS = UserInputService
 local LP  = Players.LocalPlayer
@@ -118,11 +119,11 @@ local Config = {
 local VERSION = "v2.1.0"
 
 local TELEPORT_LOCATIONS = {
-    { label = "Banco",   pos = Vector3.new(-1014, 24, 1004) },
-    { label = "Museo",   pos = Vector3.new(-980, 25, 1050) },
-    { label = "Policia", pos = Vector3.new(-1050, 20, 950) },
+    { label = "Banco",  pos = Vector3.new(-1014, 24, 1004) },
+    { label = "Museo",  pos = Vector3.new(-980, 25, 1050) },
+    { label = "Policia",pos = Vector3.new(-1050, 20, 950) },
     { label = "Aeropuerto", pos = Vector3.new(-1200, 20, 800) },
-    { label = "Spawn",   pos = Vector3.new(-1000, 20, 1000) },
+    { label = "Spawn",  pos = Vector3.new(-1000, 20, 1000) },
 }
 
 --// ============ FUNCIONES AUXILIARES ============
@@ -136,7 +137,7 @@ local function new(class, props, parent)
     return i
 end
 
---// ============ PANTALLA DE CARGA ============
+--// ============ PANTALLA DE CARGA (INTRO) ============
 local LoadingScreen = new("ScreenGui", {
     Name = "AraLoading", ResetOnSpawn = false, IgnoreGuiInset = true,
     DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -148,63 +149,128 @@ local LoadBg = new("Frame", {
 }, LoadingScreen)
 new("UICorner", { CornerRadius = UDim.new(0, 0) }, LoadBg)
 
+-- Gradiente animado de fondo
 local loadGrad = new("UIGradient", {
-    Rotation = 45,
-    Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
+    Name = "LoadGrad", Rotation = 45,
+    Color = ColorSequence.new(Theme.Bg, Theme.Bg2, Theme.Bg),
 }, LoadBg)
 
+-- Decoración: círculos de acento
+local deco1 = new("Frame", {
+    Name = "Deco1", Size = UDim2.fromOffset(120, 120), Position = UDim2.fromScale(0.18, 0.22),
+    BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+}, LoadBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, deco1)
+deco1.BackgroundTransparency = 0.85
+
+local deco2 = new("Frame", {
+    Name = "Deco2", Size = UDim2.fromOffset(80, 80), Position = UDim2.fromScale(0.78, 0.78),
+    BackgroundColor3 = Theme.Accent2, BorderSizePixel = 0,
+}, LoadBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, deco2)
+deco2.BackgroundTransparency = 0.88
+
+-- Título principal con efecto
 local LoadTitle = new("TextLabel", {
-    Name = "LoadTitle", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0.5, 0.40),
+    Name = "LoadTitle", Size = UDim2.new(1, 0, 0, 42), Position = UDim2.fromScale(0.5, 0.38),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamBlack, TextSize = 32,
-    TextColor3 = Theme.Accent, Text = "🦜 Tiendas Ara HUB",
+    Font = Enum.Font.GothamBlack, TextSize = 30,
+    TextColor3 = Theme.Text, Text = "🦜 Tiendas Ara HUB",
 }, LoadBg)
 
+-- Subtítulo
 local LoadSub = new("TextLabel", {
-    Name = "LoadSub", Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromScale(0.5, 0.48),
+    Name = "LoadSub", Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromScale(0.5, 0.46),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
-    Font = Enum.Font.Gotham, TextSize = 14,
+    Font = Enum.Font.Gotham, TextSize = 13,
     TextColor3 = Theme.Sub, Text = "Bienvenido a Tiendas Ara Hub",
 }, LoadBg)
 
+-- Línea divisoria sutil
+local loadLine = new("Frame", {
+    Name = "LoadLine", Size = UDim2.new(0, 60, 0, 2), Position = UDim2.fromScale(0.5, 0.5),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+}, LoadBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, loadLine)
+
+-- Texto de progreso
 local LoadProg = new("TextLabel", {
-    Name = "LoadProg", Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromScale(0.5, 0.56),
+    Name = "LoadProg", Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromScale(0.5, 0.545),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
-    Font = Enum.Font.Gotham, TextSize = 12,
+    Font = Enum.Font.Gotham, TextSize = 11,
     TextColor3 = Theme.Accent2, Text = "Iniciando...",
 }, LoadBg)
 
-local LoadBarBg = new("Frame", {
-    Name = "LoadBarBg", Size = UDim2.new(0, 300, 0, 8), Position = UDim2.fromScale(0.5, 0.64),
+-- Barra de progreso moderna
+local LoadBarContainer = new("Frame", {
+    Name = "LoadBarContainer", Size = UDim2.new(0, 260, 0, 6), Position = UDim2.fromScale(0.5, 0.595),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
 }, LoadBg)
-new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarContainer)
 
 local LoadBarFill = new("Frame", {
     Name = "LoadBarFill", Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
-}, LoadBarBg)
+}, LoadBarContainer)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarFill)
 
+-- Brillo sobre la barra
+local LoadBarGlow = new("Frame", {
+    Name = "LoadBarGlow", Size = UDim2.new(0, 20, 1, 0), Position = UDim2.new(0, -20, 0, 0),
+    BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+}, LoadBarFill)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarGlow)
+
+-- Animación de carga
 task.spawn(function()
+    -- Efecto de fade-in inicial
+    LoadBg.BackgroundTransparency = 1
+    LoadTitle.TextTransparency = 1
+    LoadSub.TextTransparency = 1
+    LoadProg.TextTransparency = 1
+    LoadBarContainer.BackgroundTransparency = 1
+    LoadBarFill.BackgroundTransparency = 1
+    deco1.BackgroundTransparency = 1
+    deco2.BackgroundTransparency = 1
+
+    TweenService:Create(LoadBg, TweenInfo.new(0.6), { BackgroundTransparency = 0 }):Play()
+    task.wait(0.2)
+    TweenService:Create(deco1, TweenInfo.new(0.5), { BackgroundTransparency = 0.85 }):Play()
+    TweenService:Create(deco2, TweenInfo.new(0.5), { BackgroundTransparency = 0.88 }):Play()
+    task.wait(0.2)
+    TweenService:Create(LoadTitle, TweenInfo.new(0.5), { TextTransparency = 0 }):Play()
+    TweenService:Create(LoadSub, TweenInfo.new(0.5), { TextTransparency = 0 }):Play()
+    TweenService:Create(LoadLine, TweenInfo.new(0.5), { BackgroundTransparency = 0 }):Play()
+    task.wait(0.3)
+    TweenService:Create(LoadProg, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+    TweenService:Create(LoadBarContainer, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
+    TweenService:Create(LoadBarFill, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
+    task.wait(0.3)
+
     local steps = {
-        { text = "Iniciando...",   wait = 0.4 },
-        { text = "Cargando modulos...", wait = 0.5 },
-        { text = "Conectando servicios...", wait = 0.6 },
-        { text = "Preparando interfaz...", wait = 0.5 },
-        { text = "Listo.", wait = 0.4 },
+        { text = "Inicializando núcleo...",   wait = 0.35 },
+        { text = "Cargando módulos de juego...", wait = 0.45 },
+        { text = "Conectando servicios...", wait = 0.5 },
+        { text = "Aplicando tema visual...", wait = 0.4 },
+        { text = "Preparando interfaz...", wait = 0.45 },
+        { text = "Todo listo.", wait = 0.35 },
     }
     for _, step in ipairs(steps) do
         LoadProg.Text = step.text
-        TweenService:Create(LoadBarFill, TweenInfo.new(step.wait), { Size = UDim2.new(1, 0, 1, 0) }):Play()
-        task.wait(step.wait + 0.3)
+        TweenService:Create(LoadBarFill, TweenInfo.new(step.wait, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(1, 0, 1, 0) }):Play()
+        task.wait(step.wait + 0.25)
     end
-    task.wait(0.3)
+    task.wait(0.25)
+
+    -- Efecto de salida
+    TweenService:Create(LoadBarFill, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(LoadBarContainer, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(LoadProg, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+    TweenService:Create(LoadLine, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(LoadSub, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+    TweenService:Create(LoadTitle, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+    TweenService:Create(deco1, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(deco2, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
     TweenService:Create(LoadBg, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(LoadTitle, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-    TweenService:Create(LoadSub, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-    TweenService:Create(LoadProg, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-    TweenService:Create(LoadBarBg, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(LoadBarFill, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
     task.wait(0.6)
     pcall(function() LoadingScreen:Destroy() end)
 end)
@@ -223,6 +289,7 @@ local Main = new("Frame", {
 new("UICorner", { CornerRadius = UDim.new(0, 16) }, Main)
 new("UIStroke", { Color = Theme.Accent, Thickness = 2, Transparency = 0.2 }, Main)
 
+-- Gradiente del menú principal
 local mainGrad = new("UIGradient", {
     Rotation = 45,
     Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
@@ -242,12 +309,14 @@ new("Frame", {
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
+-- Título principal (izquierda)
 new("TextLabel", {
     Name = "Title", Text = "🦜 Ara HUB", Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(18, 6),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 20,
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
+-- Versión (izquierda, debajo del título)
 new("TextLabel", {
     Name = "Version", Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.fromOffset(18, 32),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
@@ -304,7 +373,7 @@ local function section(text)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, f:FindFirstChildWhichIsA("Frame"))
     new("TextLabel", {
         Name = "Label", Text = text, Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(12, 0),
-        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 13,
         TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
     }, f)
     return f
@@ -1272,7 +1341,7 @@ do
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
         Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
     }, r)
-    new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+    new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
     bind(b.MouseButton1Click, function()
         clearAllESP()
         pcall(reconcileESP)
