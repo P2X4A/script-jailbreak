@@ -1,5 +1,5 @@
 --=============================================================
---  🦜 Tiendas Ara HUB · Jailbreak  ·  v2 (ESP + UI mejorada)
+--  🦜 Tiendas Ara HUB · Jailbreak  ·  v2 (Final)
 --  Aimbot (clic derecho · teamcheck) · ESP multirol · Fly (pie/vehículo)
 --  LocalScript / ejecutor
 --
@@ -90,11 +90,12 @@ local Theme = {
     Warn      = Color3.fromRGB(255, 120, 50),
 }
 
---// ============ ROLES ============
+--// ============ ROLES (Colores ESP) ============
+-- Policía = Azul, Prisionero = Naranja, Criminal = Verde
 local ROLES = {
-    Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 90, 50),  match = { "prison" } },
-    Criminal = { label = "Criminal",   color = Color3.fromRGB(255, 50, 50),   match = { "crim" } },
-    Police   = { label = "Policia",    color = Color3.fromRGB(255, 160, 60),  match = { "police", "cop" } },
+    Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 0),  match = { "prison" } },
+    Criminal = { label = "Criminal",   color = Color3.fromRGB(50, 255, 50),   match = { "crim" } },
+    Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
 local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
 
@@ -106,10 +107,12 @@ local Config = {
         Enabled = false, Key = Enum.KeyCode.X,
         Roles = { Prisoner = true, Criminal = true, Police = true },
         Names = true, Dist = true, Health = true, MaxDist = 900,
-        Tracers = true, Box = true,
+        Tracers = true,
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
 }
+
+local VERSION = "v2.0.0"
 
 local function new(class, props, parent)
     local i = Instance.new(class)
@@ -136,39 +139,54 @@ new("UICorner", { CornerRadius = UDim.new(0, 14) }, Main)
 new("UIStroke", { Color = Theme.Accent, Thickness = 1.5, Transparency = 0.3 }, Main)
 
 local Header = new("Frame", {
-    Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
+    Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Main)
 new("UICorner", { CornerRadius = UDim.new(0, 14) }, Header)
 new("Frame", {
-    Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -18),
+    Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20),
     BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Header)
 new("Frame", {
-    Size = UDim2.new(0, 4, 0, 24), Position = UDim2.fromOffset(0, 14),
+    Size = UDim2.new(0, 4, 0, 26), Position = UDim2.fromOffset(0, 16),
     BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
+-- Título principal
 new("TextLabel", {
-    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -90, 0, 20), Position = UDim2.fromOffset(16, 6),
-    BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 16,
+    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -120, 0, 22), Position = UDim2.fromOffset(16, 6),
+    BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 17,
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
+
+-- Versión arriba a la derecha del título
 new("TextLabel", {
-    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -90, 0, 14), Position = UDim2.fromOffset(16, 28),
+    Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.new(1, -70, 0, 8),
+    BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
+    TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Right,
+}, Header)
+
+new("TextLabel", {
+    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(16, 30),
     BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 11,
     TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
+new("TextLabel", {
+    Text = "Policia = Azul · Prisionero = Naranja · Criminal = Verde", Size = UDim2.new(1, -120, 0, 12),
+    Position = UDim2.fromOffset(16, 46), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
+    TextSize = 10, TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
+}, Header)
+
 local HideBtn = new("TextButton", {
-    Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 13),
+    Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
     BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
     TextSize = 16, BorderSizePixel = 0, AutoButtonColor = false,
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(0, 8) }, HideBtn)
 
 local Body = new("ScrollingFrame", {
-    Size = UDim2.new(1, -16, 1, -62), Position = UDim2.fromOffset(8, 58),
+    Size = UDim2.new(1, -16, 1, -74), Position = UDim2.fromOffset(8, 70),
     BackgroundTransparency = 1, BorderSizePixel = 0,
     ScrollBarThickness = 4, ScrollBarImageColor3 = Theme.Accent,
     CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -256,7 +274,11 @@ local function toggleWidget(parent, get, set)
             Position = v and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
         }):Play()
     end
-    bind(btn.MouseButton1Click, function() set(not get()) end)
+    bind(btn.MouseButton1Click, function()
+        local nv = not get()
+        set(nv)
+        render(nv)
+    end)
     render(get())
     return { render = render }
 end
@@ -452,7 +474,7 @@ local function passesAim(plr)
     return roleOf(plr) == Config.Aim.Role
 end
 
---// ============ ESP ============
+--// ============ ESP (solo Highlight, sin caja 3D) ============
 local espData = {}
 local espCounter = nil
 
@@ -463,7 +485,6 @@ local function destroyESP(plr)
     if d.hl then pcall(function() d.hl:Destroy() end) end
     if d.bb then pcall(function() d.bb:Destroy() end) end
     if d.tracer then pcall(function() d.tracer:Destroy() end) end
-    if d.box then pcall(function() d.box:Destroy() end) end
 end
 
 local function clearAllESP()
@@ -550,21 +571,8 @@ local function createESP(plr, role)
         end)
     end
 
-    local box
-    if Config.ESP.Box then
-        pcall(function()
-            box = Instance.new("SelectionBox")
-            box.Name = "AraBox"
-            box.Adornee = char
-            box.Color3 = col
-            box.LineThickness = 0.03
-            box.SurfaceTransparency = 1
-            box.Parent = char
-        end)
-    end
-
     espData[plr] = {
-        char = char, role = role, hl = hl, bb = bb, tracer = tracer, box = box,
+        char = char, role = role, hl = hl, bb = bb, tracer = tracer,
         nameLbl = nameLbl, distLbl = distLbl, roleLbl = roleLbl,
         healthBar = barBg, healthFill = healthFill,
     }
@@ -613,7 +621,6 @@ task.spawn(function()
                             end
                             d.nameLbl.TextColor3 = col
                             d.roleLbl.Text = ROLES[role] and ROLES[role].label or ""
-                            if d.box then d.box.Color3 = col end
                             if d.tracer then
                                 pcall(function()
                                     d.tracer.Color = ColorSequence.new(col)
@@ -643,8 +650,6 @@ task.spawn(function()
                                     end)
                                 end
                             end
-
-                            if d.box then d.box.Enabled = visible and Config.ESP.Box end
 
                             if d.healthBar then
                                 d.healthBar.Visible = Config.ESP.Health
@@ -739,7 +744,7 @@ bind(RunService.RenderStepped, function()
     end
 end)
 
---// ============ FLY ============
+--// ============ FLY (corregido: no devuelve para atrás) ============
 local fly = {
     enabled = false,
     conn = nil,
@@ -778,14 +783,14 @@ local function flyAttach(part, isVehicle)
 
     local bv = Instance.new("BodyVelocity")
     bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    bv.P = 12000
+    bv.P = 15000
     bv.Velocity = ZERO3()
     bv.Parent = part
 
     local bg = Instance.new("BodyGyro")
     bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 8000
-    bg.D = 200
+    bg.P = 10000
+    bg.D = 300
     bg.CFrame = part.CFrame
     bg.Parent = part
 
@@ -812,12 +817,13 @@ local function flyStep()
         hum.PlatformStand = true
     end
 
-    local look = cam.CFrame
+    -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
+    local camCF = cam.CFrame
     local move = ZERO3()
-    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + look.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - look.LookVector end
-    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + look.RightVector end
-    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - look.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - camCF.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + camCF.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - camCF.RightVector end
     if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
         move = move - Vector3.new(0, 1, 0)
@@ -827,7 +833,7 @@ local function flyStep()
     if mag > 0 then move = move / mag end
 
     fly.bv.Velocity = move * Config.Fly.Speed
-    fly.bg.CFrame = look
+    fly.bg.CFrame = camCF
 end
 
 local function stopFly()
@@ -977,9 +983,6 @@ do
 
     local rT = row("Tracers (línea al jugador)")
     toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end)
-
-    local rB = row("Caja 3D (box ESP)")
-    toggleWidget(rB, function() return Config.ESP.Box end, function(v) Config.ESP.Box = v end)
 
     local rM = row("Distancia máxima", 46)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
