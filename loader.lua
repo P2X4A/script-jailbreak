@@ -1,12 +1,12 @@
 --[[ ==========================================================================
-     Tiendas Ara HUB  ·  cargador oficial  ·  v5.0.0
+     Tiendas Ara HUB  ·  cargador oficial  ·  v5.1.0
      Pega SOLO este archivo en el ejecutor. No el script completo.
      Repositorio: https://github.com/P2X4A/script-jailbreak
      ========================================================================== ]]
 
 local SOURCES = {
-    "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/TiendasAraScript.lua",
     "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
+    "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/TiendasAraScript.lua",
 }
 
 if not loadstring then
