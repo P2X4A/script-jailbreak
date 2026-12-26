@@ -110,7 +110,6 @@ local Config = {
         Tracers = true,
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
-    Rob = { Enabled = false, Key = Enum.KeyCode.B, Range = 20 },
     Teleport = { Enabled = false },
     AntiAFK = { Enabled = false },
 }
@@ -899,8 +898,6 @@ local function setFly(v)
     if v then startFly() else stopFly() end
 end
 
-local function setRob(v)
-    Config.Rob.Enabled = v
 end
 
 local function setAntiAFK(v)
@@ -918,7 +915,7 @@ local function teleportTo(pos)
     end
 end
 
-local aimW, espW, flyW, robW, tpW, afkW
+local aimW, espW, flyW, tpW, afkW
 local aimSeg, espSeg
 local roleChecks = {}
 local afkTick = 0
@@ -1035,17 +1032,6 @@ do
     caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Vehículos se reenganchan solos.")
 end
 
-section("ROB")
-do
-    local r = row("Auto-Rob (automatizar robos)")
-    robW = toggleWidget(r, function() return Config.Rob.Enabled end, setRob)
-    keybindWidget(r, function() return Config.Rob.Key end, function(k) Config.Rob.Key = k end)
-
-    local rR = row("Rango", 46)
-    sliderWidget(rR, 5, 50, function() return Config.Rob.Range end, function(v) Config.Rob.Range = v end)
-
-    caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
-end
 
 section("TELEPORT")
 do
@@ -1131,53 +1117,6 @@ do
     end)
 end
 
---// ============ AUTO-ROB ============
-local function autoRobStep()
-    if not Config.Rob.Enabled then return end
-    local char = LP.Character
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-
-    local range = Config.Rob.Range
-
-    -- Buscar ProximityPrompts cercanos
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") then
-            local promptParent = obj.Parent
-            if promptParent and promptParent:IsA("BasePart") then
-                local dist = (hrp.Position - promptParent.Position).Magnitude
-                if dist <= range then
-                    pcall(function()
-                        fireproximityprompt(obj)
-                    end)
-                end
-            end
-        end
-    end
-
-    -- Buscar ClickDetectors cercanos
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ClickDetector") then
-            local cdParent = obj.Parent
-            if cdParent and cdParent:IsA("BasePart") then
-                local dist = (hrp.Position - cdParent.Position).Magnitude
-                if dist <= range then
-                    pcall(function()
-                        clickdetector(obj)
-                    end)
-                end
-            end
-        end
-    end
-end
-
-task.spawn(function()
-    while Screen.Parent do
-        task.wait(0.3)
-        pcall(autoRobStep)
-    end
-end)
 
 task.spawn(function()
     while Screen.Parent do
@@ -1229,7 +1168,7 @@ bind(UIS.InputBegan, function(input, gpe)
     if Config.Aim.Key and k == Config.Aim.Key then setAim(not Config.Aim.Enabled) return end
     if Config.ESP.Key and k == Config.ESP.Key then setESP(not Config.ESP.Enabled) return end
     if Config.Fly.Key and k == Config.Fly.Key then setFly(not Config.Fly.Enabled) return end
-    if Config.Rob.Key and k == Config.Rob.Key then setRob(not Config.Rob.Enabled) return end
+
 end)
 
 bind(UIS.InputEnded, function(input)
@@ -1257,7 +1196,7 @@ task.spawn(function()
         if aimW then aimW.render(Config.Aim.Enabled) end
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
-        if robW then robW.render(Config.Rob.Enabled) end
+
         if afkW then afkW.render(Config.AntiAFK.Enabled) end
         if aimSeg then aimSeg.render() end
     end
