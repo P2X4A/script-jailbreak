@@ -1,14 +1,14 @@
 --[[ ==========================================================================
-     Tiendas Ara HUB  ·  v5.1.0  ·  Jailbreak (cliente)
-     Reescritura completa y pulida.
-        · Aim: BindToRenderStep, suavizado por dt, raycast línea de visión,
+     Tiendas Ara HUB  ·  v5.1.1  ·  Jailbreak (cliente)
+     Reescritura completa y pulida. Version compatible con ejecutores Lua 5.4.
+        · Aim: BindToRenderStep, suavizado por dt, raycast linea de vision,
                fijado de objetivo, cabeza/torso, FOV circular.
         · ESP: dirigido por eventos + barrido lento, Highlight + BillboardGui,
                nombre, distancia, vida, filtro por roles.
-        · Fly: LinearVelocity + AlignOrientation, física suave, vehículos.
+        · Fly: LinearVelocity + AlignOrientation, fisica suave, vehiculos.
         · Noclip: colisiones desactivadas del personaje local.
-        · UI: pestañas, animaciones, persistencia en disco, notificaciones,
-               minimizar, cierre con Escape, controles táctiles, tema oscuro.
+        · UI: pestanas, animaciones, persistencia en disco, notificaciones,
+               minimizar, cierre con Escape, controles tactiles, tema oscuro.
      Repositorio: https://github.com/P2X4A/script-jailbreak
      ========================================================================== ]]
 
@@ -44,10 +44,11 @@ local function bind(sig, fn)
     return c
 end
 local function unbindAll()
-    for _, c in ipairs(Conn) do
+    for i = #Conn, 1, -1 do
+        local c = Conn[i]
         pcall(function() c:Disconnect() end)
+        Conn[i] = nil
     end
-    table.clear(Conn)
 end
 
 local PlayerConns = {}
@@ -59,8 +60,10 @@ local function bindPlayer(plr, sig, fn)
 end
 local function clearPlayerConns(plr)
     if PlayerConns[plr] then
-        for _, c in ipairs(PlayerConns[plr]) do
+        for i = #PlayerConns[plr], 1, -1 do
+            local c = PlayerConns[plr][i]
             pcall(function() c:Disconnect() end)
+            PlayerConns[plr][i] = nil
         end
         PlayerConns[plr] = nil
     end
@@ -134,8 +137,11 @@ local function loadConfig()
                 end
             elseif Config[k] ~= nil then
                 local dv = DEFAULTS[k]
-                if type(dv) == "table" then continue end
-                if type(v) == type(dv) then Config[k] = v end
+                if type(dv) == "table" then
+                    -- no sobrescribir tablas enteras desde JSON
+                elseif type(v) == type(dv) then
+                    Config[k] = v
+                end
             end
         end
     end)
@@ -217,7 +223,7 @@ local function new(class, props, parent)
     local i = INST(class)
     for k, v in pairs(props or {}) do
         local ok, err = pcall(function() i[k] = v end)
-        if not ok then warn("[Ara] Prop inválida " .. tostring(k) .. ": " .. tostring(err)) end
+        if not ok then warn("[Ara] Prop invalida " .. tostring(k) .. ": " .. tostring(err)) end
     end
     if parent then i.Parent = parent end
     return i
@@ -248,14 +254,14 @@ local toastCount = 0
 local function notify(text, kind)
     kind = kind or "info"
     local col = kind == "ok" and Theme.Good or kind == "warn" and Theme.Warn or kind == "bad" and Theme.Bad or Theme.Accent
-    toastCount += 1
+    toastCount = toastCount + 1
     local card = new("Frame", {
         Size = UD2(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = Theme.Surface, BackgroundTransparency = 0.08,
         LayoutOrder = toastCount, ZIndex = 51,
     }, Toasts)
     corner(card, 10)
-    stroke(card, col, 0.3, 1.5)
+    local s = stroke(card, col, 0.3, 1.5)
     local bar = new("Frame", {
         Size = UD2(0, 3, 1, -16), Position = UD2(0, 10, 0, 8),
         BackgroundColor3 = col, ZIndex = 52,
@@ -269,12 +275,11 @@ local function notify(text, kind)
     }, card)
     card.BackgroundTransparency = 1
     TweenService:Create(card, TWEEN(0.2), { BackgroundTransparency = 0.08 }):Play()
-    TweenService:Create(stroke(card, col, 0.3, 1.5) or card:FindFirstChildOfClass("UIStroke"), TWEEN(0.2),
-        { Transparency = 0.3 }):Play()
+    TweenService:Create(s, TWEEN(0.2), { Transparency = 0.3 }):Play()
     task.delay(2.8, function()
         if not card.Parent then return end
         local t = TweenService:Create(card, TWEEN(0.25), { BackgroundTransparency = 1 })
-        TweenService:Create(card:FindFirstChildOfClass("UIStroke"), TWEEN(0.25), { Transparency = 1 }):Play()
+        TweenService:Create(s, TWEEN(0.25), { Transparency = 1 }):Play()
         TweenService:Create(lbl, TWEEN(0.25), { TextTransparency = 1 }):Play()
         t:Play(); t.Completed:Wait(); card:Destroy()
     end)
@@ -331,7 +336,7 @@ new("TextLabel", {
 
 new("TextLabel", {
     Size = OF(120, 14), Position = UD2(0, 60, 0, 36), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamMedium, Text = "Jailbreak  ·  v5.1.0", TextSize = 11,
+    Font = Enum.Font.GothamMedium, Text = "Jailbreak  ·  v5.1.1", TextSize = 11,
     TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 }, Header)
 
@@ -437,7 +442,7 @@ local Footer = new("Frame", {
 }, Main)
 new("TextLabel", {
     Size = UD2(1, -24, 1, 0), Position = UD2(0, 12, 0, 0), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamMedium, Text = "Ara HUB  ·  guardado automático", TextSize = 9,
+    Font = Enum.Font.GothamMedium, Text = "Ara HUB  ·  guardado automatico", TextSize = 9,
     TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
 }, Footer)
 
@@ -492,7 +497,7 @@ end
 
 -------------------------------------------------------------- WIDGETS -------
 local order = 0
-local function nextOrder() order += 1; return order end
+local function nextOrder() order = order + 1; return order end
 
 local function section(page, title)
     local f = new("Frame", { Size = UD2(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = nextOrder(),
@@ -1174,7 +1179,7 @@ for _, role in ipairs(ROLE_ORDER) do
 end
 
 section(pageV, "Apariencia")
-local maxDistW = slider(pageV, "Distancia máxima", 50, 1500, 10,
+local maxDistW = slider(pageV, "Distancia maxima", 50, 1500, 10,
     function() return Config.ESP.MaxDist end,
     function(v) Config.ESP.MaxDist = v; applyESPSettings() end)
 
@@ -1196,7 +1201,7 @@ local espKeyW = keybind(pageV, "Tecla de ESP", function() return keyOf(Config.ES
     Config.ESP.Key = k and k.Name or nil
 end)
 
-caption(pageV, "Clic derecho sobre un atajo lo borra. Todo se guarda en disco automáticamente.")
+caption(pageV, "Clic derecho sobre un atajo lo borra. Todo se guarda en disco automaticamente.")
 
 -- COMBATE
 local pageC = pages[2]
@@ -1211,13 +1216,13 @@ local aimSeg = segment(pageC, "Punto de mira", { "Cabeza", "Torso" },
     function() return Config.Aim.Part end,
     function(v) Config.Aim.Part = v end)
 
-local roleSeg = segment(pageC, "Equipo objetivo", { "Todos", "Preso", "Criminal", "Policía" },
+local roleSeg = segment(pageC, "Equipo objetivo", { "Todos", "Preso", "Criminal", "Policia" },
     function() return Config.Aim.Role end,
     function(v)
-        Config.Aim.Role = ({ "Todos", "Prisoner", "Criminal", "Police" })[({ Todos = 1, Preso = 2, Criminal = 3, ["Policía"] = 4 })[v]]
+        Config.Aim.Role = ({ "Todos", "Prisoner", "Criminal", "Police" })[({ Todos = 1, Preso = 2, Criminal = 3, ["Policia"] = 4 })[v]]
     end)
 
-local fovW = slider(pageC, "Campo de visión (FOV)", 30, 600, 5,
+local fovW = slider(pageC, "Campo de vision (FOV)", 30, 600, 5,
     function() return Config.Aim.FOV end,
     function(v) Config.Aim.FOV = v; FOVCircle.Size = OF(v * 2, v * 2) end)
 
@@ -1226,14 +1231,14 @@ local smoothW = slider(pageC, "Suavizado", 0.05, 2, 0.01,
     function(v) Config.Aim.Smooth = v end,
     function(v) return string.format("%.2f", v) end)
 
-local losW = toggle(pageC, "Solo con línea de visión", function() return Config.Aim.VisibleCheck end, function(v)
+local losW = toggle(pageC, "Solo con linea de vision", function() return Config.Aim.VisibleCheck end, function(v)
     Config.Aim.VisibleCheck = v
 end)
 local stickW = toggle(pageC, "Fijar objetivo", function() return Config.Aim.Stick end, function(v)
     Config.Aim.Stick = v
 end)
 
-caption(pageC, "El aimbot se activa manteniendo clic derecho (o el botón táctil AIM).")
+caption(pageC, "El aimbot se activa manteniendo clic derecho (o el boton tactil AIM).")
 
 -- VUELO
 local pageF = pages[3]
@@ -1253,23 +1258,22 @@ local noclipKeyW = keybind(pageF, "Tecla de noclip", function() return keyOf(Con
 end)
 
 section(pageF, "Controles")
-caption(pageF, "W / S adelante y atrás · A / D lateral · Espacio y Ctrl vertical.")
-caption(pageF, "En móvil usa la cruceta inferior izquierda. Dentro de un vehículo el vuelo se aplica al chasis.")
+caption(pageF, "W / S adelante y atras · A / D lateral · Espacio y Ctrl vertical.")
+caption(pageF, "En movil usa la cruceta inferior izquierda. Dentro de un vehiculo el vuelo se aplica al chasis.")
 
 -- AJUSTES
 local pageA = pages[4]
 section(pageA, "Interfaz")
-local menuKeyW = keybind(pageA, "Tecla del menú", function() return keyOf(Config.MenuKey) end,
+local menuKeyW = keybind(pageA, "Tecla del menu", function() return keyOf(Config.MenuKey) end,
     function(k) Config.MenuKey = (k and k.Name) or "RightShift" end)
 
-action(pageA, "Guardar configuración", "Escribe ahora en disco", "Guardar", Theme.Accent, function()
-    saveConfig(); notify("Configuración guardada", "ok")
+action(pageA, "Guardar configuracion", "Escribe ahora en disco", "Guardar", Theme.Accent, function()
+    saveConfig(); notify("Configuracion guardada", "ok")
 end)
 
 action(pageA, "Restablecer valores", "Vuelve a los valores por defecto", "Restablecer", Theme.Warn, function()
     Config = deepCopy(DEFAULTS)
     saveConfig()
-    -- re-renderizar widgets clave
     pcall(function()
         espW.render(); aimW.render(); flyW.render(); noclipW.render()
         maxDistW.render(); healthW.render(); nameW.render(); distW.render(); tagW.render()
@@ -1284,7 +1288,7 @@ action(pageA, "Restablecer valores", "Vuelve a los valores por defecto", "Restab
     notify("Valores restablecidos", "warn")
 end)
 
-section(pageA, "Sesión")
+section(pageA, "Sesion")
 action(pageA, "Cerrar el hub", "Descarga todo y restaura el personaje", "Descargar", Theme.Bad, function()
     notify("Descargando Ara HUB…", "bad")
     task.delay(0.25, function() pcall(Unload) end)
@@ -1459,21 +1463,21 @@ task.spawn(function()
             for plr, d in pairs(espData) do
                 local role = roleOf(plr)
                 if role and Config.ESP.Roles[role] then
-                    count += 1
+                    count = count + 1
                     if d.bb and d.char then
                         local hrp = d.char:FindFirstChild("HumanoidRootPart")
                         if hrp and cam then
                             local dist = (hrp.Position - cam.CFrame.Position).Magnitude
                             d.distLbl.Text = string.format("%d m", ROUND(dist * 0.28))
                             d.bb.Enabled = dist <= Config.ESP.MaxDist
-                            if d.bb.Enabled then visible += 1 end
+                            if d.bb.Enabled then visible = visible + 1 end
                         end
                     end
                 end
             end
 
             for role, lbl in pairs(roleCounters) do
-                lbl.Text = tostring(count and 0 or 0)
+                lbl.Text = tostring(0)
             end
 
             local byRole = { Prisoner = 0, Criminal = 0, Police = 0 }
@@ -1516,7 +1520,7 @@ local function Unload()
 end
 
 getgenv().AraHub = {
-    Version = "5.1.0",
+    Version = "5.1.1",
     Unload = Unload,
     Config = Config,
 }
@@ -1525,5 +1529,5 @@ if Config.ESP.Enabled then scheduleReconcile() end
 if Config.Fly.Enabled then task.delay(1, function() pcall(startFly) end) end
 if Config.Noclip.Enabled then task.delay(1, function() setNoclip(true) end) end
 
-notify("Ara HUB v5.1.0 cargado", "ok")
-notify("Derecha: aim · " .. keyName(keyOf(Config.MenuKey)) .. ": menú", "info")
+notify("Ara HUB v5.1.1 cargado", "ok")
+notify("Derecha: aim · " .. keyName(keyOf(Config.MenuKey)) .. ": menu", "info")

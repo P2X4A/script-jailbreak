@@ -1,6 +1,6 @@
 {
-  "version": "5.1.0",
+  "version": "5.1.1",
   "url": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
   "loader": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua",
-  "notes": "v5.1.0 - correcciones: reasignación de teclas, fly sin recrear constraints cada frame, restablecer funcional, segmento de equipos fijo, FOV ajustado por gui inset, noclip agregado, limpieza de conexiones de jugadores, UI más pulida y animaciones mejoradas."
+  "notes": "v5.1.1 - fix compatibilidad ejecutores Lua 5.4: eliminado sintaxis Luau (+=, math.clamp, table.clear) reemplazadas por CLAMP local y bucles manuales. Noclip agregado. UI pulida. Mismo enlace RAW."
 }

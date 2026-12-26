@@ -1,5 +1,5 @@
 --[[ ==========================================================================
-     Tiendas Ara HUB  ·  cargador oficial  ·  v5.1.0
+     Tiendas Ara HUB  ·  cargador oficial  ·  v5.1.1
      Pega SOLO este archivo en el ejecutor. No el script completo.
      Repositorio: https://github.com/P2X4A/script-jailbreak
      ========================================================================== ]]
@@ -27,10 +27,10 @@ for _, url in ipairs(SOURCES) do
         if fn then
             local ok, runErr = pcall(fn)
             if ok then return end
-            return warn("[Ara] Error en ejecución: " .. tostring(runErr))
+            return warn("[Ara] Error en ejecucion: " .. tostring(runErr))
         end
-        warn("[Ara] Error de compilación: " .. tostring(err))
+        warn("[Ara] Error de compilacion: " .. tostring(err))
     end
 end
 
-warn("[Ara] No se pudo cargar desde ninguna fuente. Revisa tu conexión o el estado del repo.")
+warn("[Ara] No se pudo cargar desde ninguna fuente. Revisa tu conexion o el estado del repo.")
