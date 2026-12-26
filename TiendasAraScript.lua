@@ -24,7 +24,6 @@ local RunService       = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
 local Workspace        = game:GetService("Workspace")
-local Lighting         = game:GetService("Lighting")
 
 local UIS = UserInputService
 local LP  = Players.LocalPlayer
@@ -119,11 +118,11 @@ local Config = {
 local VERSION = "v2.1.0"
 
 local TELEPORT_LOCATIONS = {
-    { label = "Banco",  pos = Vector3.new(-1014, 24, 1004) },
-    { label = "Museo",  pos = Vector3.new(-980, 25, 1050) },
-    { label = "Policia",pos = Vector3.new(-1050, 20, 950) },
+    { label = "Banco",   pos = Vector3.new(-1014, 24, 1004) },
+    { label = "Museo",   pos = Vector3.new(-980, 25, 1050) },
+    { label = "Policia", pos = Vector3.new(-1050, 20, 950) },
     { label = "Aeropuerto", pos = Vector3.new(-1200, 20, 800) },
-    { label = "Spawn",  pos = Vector3.new(-1000, 20, 1000) },
+    { label = "Spawn",   pos = Vector3.new(-1000, 20, 1000) },
 }
 
 --// ============ FUNCIONES AUXILIARES ============
@@ -144,20 +143,18 @@ local LoadingScreen = new("ScreenGui", {
 }, guiParent)
 
 local LoadBg = new("Frame", {
-    Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
+    Name = "LoadBg", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
     BackgroundColor3 = Theme.Bg, BorderSizePixel = 0,
 }, LoadingScreen)
 new("UICorner", { CornerRadius = UDim.new(0, 0) }, LoadBg)
 
--- Gradiente de fondo de carga
 local loadGrad = new("UIGradient", {
     Rotation = 45,
     Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
 }, LoadBg)
 
--- Título de carga
 local LoadTitle = new("TextLabel", {
-    Name = "LoadTitle", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0.5, 0.4),
+    Name = "LoadTitle", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0.5, 0.40),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
     Font = Enum.Font.GothamBlack, TextSize = 32,
     TextColor3 = Theme.Accent, Text = "🦜 Tiendas Ara HUB",
@@ -178,21 +175,20 @@ local LoadProg = new("TextLabel", {
 }, LoadBg)
 
 local LoadBarBg = new("Frame", {
-    Size = UDim2.new(0, 300, 0, 8), Position = UDim2.fromScale(0.5, 0.64),
+    Name = "LoadBarBg", Size = UDim2.new(0, 300, 0, 8), Position = UDim2.fromScale(0.5, 0.64),
     AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
 }, LoadBg)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarBg)
 
 local LoadBarFill = new("Frame", {
-    Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+    Name = "LoadBarFill", Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
 }, LoadBarBg)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarFill)
 
--- Animación de carga
 task.spawn(function()
     local steps = {
         { text = "Iniciando...",   wait = 0.4 },
-        { text = "Cargando módulos...", wait = 0.5 },
+        { text = "Cargando modulos...", wait = 0.5 },
         { text = "Conectando servicios...", wait = 0.6 },
         { text = "Preparando interfaz...", wait = 0.5 },
         { text = "Listo.", wait = 0.4 },
@@ -210,7 +206,7 @@ task.spawn(function()
     TweenService:Create(LoadBarBg, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
     TweenService:Create(LoadBarFill, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
     task.wait(0.6)
-    LoadScreen:Destroy()
+    pcall(function() LoadingScreen:Destroy() end)
 end)
 
 --// ============ GUI PRINCIPAL ============
@@ -227,7 +223,6 @@ local Main = new("Frame", {
 new("UICorner", { CornerRadius = UDim.new(0, 16) }, Main)
 new("UIStroke", { Color = Theme.Accent, Thickness = 2, Transparency = 0.2 }, Main)
 
--- Gradiente del menú principal
 local mainGrad = new("UIGradient", {
     Rotation = 45,
     Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
@@ -247,14 +242,12 @@ new("Frame", {
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
--- Título principal (izquierda)
 new("TextLabel", {
     Name = "Title", Text = "🦜 Ara HUB", Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(18, 6),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 20,
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
--- Versión (izquierda, debajo del título)
 new("TextLabel", {
     Name = "Version", Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.fromOffset(18, 32),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
@@ -311,7 +304,7 @@ local function section(text)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, f:FindFirstChildWhichIsA("Frame"))
     new("TextLabel", {
         Name = "Label", Text = text, Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(12, 0),
-        BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 13,
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
         TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
     }, f)
     return f
@@ -1279,7 +1272,7 @@ do
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
         Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
     }, r)
-    new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+    new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
     bind(b.MouseButton1Click, function()
         clearAllESP()
         pcall(reconcileESP)
