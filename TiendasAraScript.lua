@@ -112,6 +112,7 @@ local Config = {
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
     Teleport = { Enabled = false },
     AntiAFK = { Enabled = false },
+    Rob = { Enabled = false, Key = Enum.KeyCode.B, Range = 20 },
 }
 
 local VERSION = "v2.0.0"
@@ -904,6 +905,10 @@ local function setAntiAFK(v)
     Config.AntiAFK.Enabled = v
 end
 
+local function setRob(v)
+    Config.Rob.Enabled = v
+end
+
 local function teleportTo(pos)
     local char = LP.Character
     if not char then return end
@@ -934,7 +939,7 @@ local function teleportTo(pos)
     end)
 end
 
-local aimW, espW, flyW, tpW, afkW
+local aimW, espW, flyW, tpW, afkW, robW
 local aimSeg, espSeg
 local roleChecks = {}
 local afkTick = 0
@@ -1051,6 +1056,19 @@ do
     caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Vehículos se reenganchan solos.")
 end
 
+section("ROB")
+do
+    local r = row("Auto-Rob (automatizar robos)")
+    robW = toggleWidget(r, function() return Config.Rob.Enabled end, setRob)
+    keybindWidget(r, function() return Config.Rob.Key end, function(k) Config.Rob.Key = k end)
+
+    local rR = row("Rango", 46)
+    sliderWidget(rR, 5, 50, function() return Config.Rob.Range end, function(v) Config.Rob.Range = v end)
+
+    caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
+    caption("⚠ Advertencia: puede causar problemas de rendimiento en ejecutores débiles.", Theme.Warn)
+end
+
 
 section("TELEPORT")
 do
@@ -1154,6 +1172,62 @@ task.spawn(function()
     end
 end)
 
+--// ============ AUTO-ROB (EFICIENTE) ============
+local robCache = {}
+local robCacheTime = 0
+
+local function refreshRobCache()
+    robCache = {}
+    robCacheTime = tick()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
+            local parent = obj.Parent
+            if parent and parent:IsA("BasePart") then
+                robCache[#robCache + 1] = obj
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(5)
+        pcall(refreshRobCache)
+    end
+end)
+
+local function autoRobStep()
+    if not Config.Rob.Enabled then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local range = Config.Rob.Range
+
+    for _, obj in ipairs(robCache) do
+        if obj and obj.Parent then
+            local dist = (hrp.Position - obj.Parent.Position).Magnitude
+            if dist <= range then
+                pcall(function()
+                    if obj:IsA("ProximityPrompt") then
+                        fireproximityprompt(obj)
+                    elseif obj:IsA("ClickDetector") then
+                        clickdetector(obj)
+                    end
+                end)
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(0.8)
+        pcall(autoRobStep)
+    end
+end)
+
 --// ============ INPUT ============
 bind(UIS.InputBegan, function(input, gpe)
     if gpe or UIS:GetFocusedTextBox() then return end
@@ -1187,6 +1261,7 @@ bind(UIS.InputBegan, function(input, gpe)
     if Config.Aim.Key and k == Config.Aim.Key then setAim(not Config.Aim.Enabled) return end
     if Config.ESP.Key and k == Config.ESP.Key then setESP(not Config.ESP.Enabled) return end
     if Config.Fly.Key and k == Config.Fly.Key then setFly(not Config.Fly.Enabled) return end
+    if Config.Rob.Key and k == Config.Rob.Key then setRob(not Config.Rob.Enabled) return end
 
 end)
 
@@ -1215,6 +1290,7 @@ task.spawn(function()
         if aimW then aimW.render(Config.Aim.Enabled) end
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
+        if robW then robW.render(Config.Rob.Enabled) end
 
         if afkW then afkW.render(Config.AntiAFK.Enabled) end
         if aimSeg then aimSeg.render() end
