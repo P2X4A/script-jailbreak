@@ -1,14 +1,20 @@
 --=============================================================
---  🦜 Tiendas Ara HUB · Jailbreak  ·  v3.0.0
---  Aimbot · ESP multirol + esqueletos · Fly anti-rubberband · Noclip
+--  🦜 Tiendas Ara HUB · Jailbreak  ·  v2
+--  Aimbot (clic derecho · teamcheck) · ESP multirol · Fly (pie/vehículo)
 --  LocalScript / ejecutor
 --
---  RightShift menú · Z aimbot · X ESP · V fly · N noclip (todo rebindable)
---  Clic derecho sobre un bind = borrarlo
+--  USO
+--   1. Ejecuta dentro de Jailbreak.
+--   2. RightShift abre / cierra el menú.
+--   3. Z aimbot · X ESP · V fly (todo rebindable).
+--   4. ESP: marca uno, varios o los tres roles con las casillas.
+--   5. Clic derecho sobre un bind = borrarlo.
 --=============================================================
 if getgenv then
     local prev = getgenv().AraHub
-    if type(prev) == "table" and type(prev.Unload) == "function" then pcall(prev.Unload) end
+    if type(prev) == "table" and type(prev.Unload) == "function" then
+        pcall(prev.Unload)
+    end
 end
 
 local Players          = game:GetService("Players")
@@ -19,10 +25,10 @@ local Workspace        = game:GetService("Workspace")
 
 local UIS = UserInputService
 local LP  = Players.LocalPlayer
-local V3  = Vector3.new
-local V2  = Vector2.new
 
-local getCam = Workspace.CurrentCamera and function() return Workspace.CurrentCamera end or function() return nil end
+local function getCam()
+    return Workspace.CurrentCamera
+end
 
 local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
 
@@ -34,11 +40,13 @@ local function bind(signal, fn)
     return c
 end
 
---// ============ BYPASS BASE ============
+--// ============ BYPASS ============
 local function hardenCharacter(char)
     pcall(function()
         local hum = char:WaitForChild("Humanoid", 5)
-        if hum and sethiddenproperty then sethiddenproperty(hum, "MaxSlopeAngle", 90) end
+        if hum and sethiddenproperty then
+            sethiddenproperty(hum, "MaxSlopeAngle", 90)
+        end
     end)
 end
 if LP.Character then hardenCharacter(LP.Character) end
@@ -46,42 +54,39 @@ bind(LP.CharacterAdded, hardenCharacter)
 
 --// ============ TEMA ============
 local Theme = {
-    Bg        = Color3.fromRGB(10, 12, 17),
-    Panel     = Color3.fromRGB(20, 24, 32),
+    Bg        = Color3.fromRGB(12, 14, 19),
+    Bg2       = Color3.fromRGB(17, 20, 27),
+    Panel     = Color3.fromRGB(21, 25, 33),
     Row       = Color3.fromRGB(27, 32, 42),
-    RowHover  = Color3.fromRGB(37, 44, 57),
-    Stroke    = Color3.fromRGB(46, 54, 70),
-    Text      = Color3.fromRGB(234, 240, 248),
-    Sub       = Color3.fromRGB(134, 147, 166),
+    RowHover  = Color3.fromRGB(36, 43, 55),
+    Stroke    = Color3.fromRGB(45, 53, 69),
+    Text      = Color3.fromRGB(232, 238, 247),
+    Sub       = Color3.fromRGB(136, 149, 168),
     Accent    = Color3.fromRGB(255, 138, 61),
-    On        = Color3.fromRGB(14, 17, 22),
+    On        = Color3.fromRGB(16, 19, 25),
     Off       = Color3.fromRGB(52, 60, 76),
     Good      = Color3.fromRGB(63, 185, 80),
     Bad       = Color3.fromRGB(248, 81, 73),
-    Bone      = Color3.fromRGB(235, 240, 250),
 }
 
 --// ============ ROLES ============
 local ROLES = {
-    Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 55), match = { "prison" } },
-    Criminal = { label = "Criminal",   color = Color3.fromRGB(245, 66, 66),  match = { "crim" } },
-    Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255), match = { "police", "cop" } },
+    Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 55),  match = { "prison" } },
+    Criminal = { label = "Criminal",   color = Color3.fromRGB(245, 66, 66),   match = { "crim" } },
+    Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
 local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
 
 --// ============ CONFIG ============
 local Config = {
     MenuKey = Enum.KeyCode.RightShift,
-    Aim  = { Enabled = false, Key = Enum.KeyCode.Z, Role = "Todos", FOV = 140, Smooth = 0.30 },
-    ESP  = {
+    Aim = { Enabled = false, Key = Enum.KeyCode.Z, Role = "Todos", FOV = 140, Smooth = 0.30 },
+    ESP = {
         Enabled = false, Key = Enum.KeyCode.X,
         Roles = { Prisoner = true, Criminal = true, Police = true },
-        SkelEnabled = false,
-        Skel = { Prisoner = true, Criminal = true, Police = true },
         Names = true, Dist = true, Health = true, MaxDist = 900,
     },
-    Fly    = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
-    Noclip = { Enabled = false, Key = Enum.KeyCode.N },
+    Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
 }
 
 local function new(class, props, parent)
@@ -98,62 +103,52 @@ local Screen = new("ScreenGui", {
 }, guiParent)
 
 local Main = new("Frame", {
-    Size = UDim2.fromOffset(364, 528),
-    Position = UDim2.fromOffset(48, 100),
-    BackgroundColor3 = Theme.Bg, BorderSizePixel = 0, ClipsDescendants = true,
+    Size = UDim2.fromOffset(362, 512),
+    Position = UDim2.fromOffset(48, 110),
+    BackgroundColor3 = Theme.Bg, BorderSizePixel = 0,
 }, Screen)
 new("UICorner", { CornerRadius = UDim.new(0, 12) }, Main)
 new("UIStroke", { Color = Theme.Stroke, Thickness = 1 }, Main)
-
--- fondo
-local BgImage = new("ImageLabel", {
-    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-    Image = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-5i-vbKQdx7doIPc0_Ho9VvpHme449AqV1TnpsZqoleDAsNd0x3GSi-o&s=10",
-    ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.62, ZIndex = 1,
-}, Main)
-new("UICorner", { CornerRadius = UDim.new(0, 12) }, BgImage)
-new("Frame", {
-    Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Bg,
-    BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 2,
+new("UIGradient", {
+    Rotation = 90,
+    Color = ColorSequence.new(Theme.Bg2, Theme.Bg),
 }, Main)
 
 local Header = new("Frame", {
-    Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = Theme.Panel,
-    BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 3,
+    Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Main)
 new("UICorner", { CornerRadius = UDim.new(0, 12) }, Header)
 new("Frame", {
-    Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -18),
-    BackgroundColor3 = Theme.Panel, BackgroundTransparency = 0.15,
-    BorderSizePixel = 0, ZIndex = 3,
+    Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -16),
+    BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Header)
 new("Frame", {
-    Size = UDim2.new(0, 3, 0, 22), Position = UDim2.fromOffset(0, 12),
-    BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 4,
+    Size = UDim2.new(0, 3, 0, 22), Position = UDim2.fromOffset(0, 11),
+    BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
 }, Header)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
 new("TextLabel", {
-    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -84, 0, 18), Position = UDim2.fromOffset(14, 7),
+    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -80, 0, 18), Position = UDim2.fromOffset(14, 6),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 14,
-    TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4,
+    TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 new("TextLabel", {
-    Text = "Jailbreak · v3 · esqueletos · fly · noclip", Size = UDim2.new(1, -84, 0, 14),
-    Position = UDim2.fromOffset(14, 25), BackgroundTransparency = 1,
-    Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = Theme.Sub,
-    TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4,
+    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -80, 0, 14), Position = UDim2.fromOffset(14, 24),
+    BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 10,
+    TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
 local HideBtn = new("TextButton", {
-    Text = "—", Size = UDim2.fromOffset(26, 24), Position = UDim2.new(1, -34, 0, 11),
+    Text = "—", Size = UDim2.fromOffset(26, 24), Position = UDim2.new(1, -34, 0, 10),
     BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
-    TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 4,
+    TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(0, 6) }, HideBtn)
 
 local Body = new("ScrollingFrame", {
-    Size = UDim2.new(1, -16, 1, -58), Position = UDim2.fromOffset(8, 52),
-    BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3,
+    Size = UDim2.new(1, -16, 1, -56), Position = UDim2.fromOffset(8, 50),
+    BackgroundTransparency = 1, BorderSizePixel = 0,
     ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Accent,
     CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 }, Main)
@@ -181,11 +176,11 @@ end)
 --// ============ WIDGETS ============
 local function section(text)
     local f = new("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1 }, Body)
-    local bar = new("Frame", {
+    new("Frame", {
         Size = UDim2.new(0, 3, 0, 13), Position = UDim2.fromOffset(0, 6),
         BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
     }, f)
-    new("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+    new("UICorner", { CornerRadius = UDim.new(1, 0) }, f:FindFirstChildWhichIsA("Frame"))
     new("TextLabel", {
         Text = text, Size = UDim2.new(1, -10, 1, 0), Position = UDim2.fromOffset(10, 0),
         BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11,
@@ -206,7 +201,7 @@ local function row(text, height, pad)
     local centered = height <= 38
     local lbl = new("TextLabel", {
         Text = text,
-        Size = centered and UDim2.new(1, -pad - 100, 1, 0) or UDim2.new(1, -pad - 10, 0, 18),
+        Size = centered and UDim2.new(1, -pad - 96, 1, 0) or UDim2.new(1, -pad - 10, 0, 18),
         Position = centered and UDim2.fromOffset(pad, 0) or UDim2.fromOffset(pad, 8),
         BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12,
         TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left,
@@ -224,12 +219,12 @@ end
 local function toggleWidget(parent, get, set)
     local track = new("Frame", {
         Size = UDim2.fromOffset(38, 20), Position = UDim2.new(1, -9, 0.5, 0),
-        AnchorPoint = V2(1, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
     }, parent)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
     local knob = new("Frame", {
         Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 2, 0.5, 0),
-        AnchorPoint = V2(0, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, track)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
     local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, track)
@@ -245,48 +240,37 @@ local function toggleWidget(parent, get, set)
     return { render = render }
 end
 
--- checkbox mejorada
-local function checkWidget(parent, get, set, color, glyph)
+local function checkWidget(parent, get, set, color)
     local box = new("Frame", {
-        Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -10, 0.5, 0),
-        AnchorPoint = V2(1, 0.5), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
+        Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -9, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
     }, parent)
-    new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
-    local stroke = new("UIStroke", { Color = Theme.Stroke, Thickness = 1.5 }, box)
+    new("UICorner", { CornerRadius = UDim.new(0, 5) }, box)
+    local stroke = new("UIStroke", { Color = Theme.Stroke, Thickness = 1 }, box)
     local mark = new("TextLabel", {
-        Text = glyph or "✓", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        Text = "✓", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Theme.On, Visible = false,
     }, box)
     local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, box)
 
     local function render()
         local v = get()
-        TweenService:Create(box, TweenInfo.new(0.14), {
-            BackgroundColor3 = v and color or Theme.Panel,
-            Size = v and UDim2.fromOffset(24, 24) or UDim2.fromOffset(22, 22),
-        }):Play()
+        box.BackgroundColor3 = v and color or Theme.Panel
         stroke.Color = v and color or Theme.Stroke
         mark.Visible = v
-        mark.TextColor3 = v and Theme.On or Theme.On
     end
     bind(btn.MouseButton1Click, function() set(not get()) end)
-    bind(box.MouseEnter, function()
-        if not get() then stroke.Color = Theme.Accent end
-    end)
-    bind(box.MouseLeave, function()
-        if not get() then stroke.Color = Theme.Stroke end
-    end)
     render()
     return { render = render }
 end
 
 local listening = nil
-local keyName = function(k) return k and k.Name or "—" end
+local function keyName(k) return k and k.Name or "—" end
 
 local function keybindWidget(parent, get, set)
     local b = new("TextButton", {
         Text = keyName(get()), Size = UDim2.fromOffset(60, 20), Position = UDim2.new(1, -54, 0.5, 0),
-        AnchorPoint = V2(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub,
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub,
         Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false,
     }, parent)
     new("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
@@ -297,7 +281,7 @@ local function keybindWidget(parent, get, set)
     end
     bind(b.MouseButton1Click, function()
         if listening then listening.render() end
-        listening = { btn = b, set = set, render = render }
+        listening = { btn = b, get = get, set = set, render = render }
         b.Text = "pulsa..."
         b.TextColor3 = Theme.Accent
     end)
@@ -312,7 +296,7 @@ end
 
 local function sliderWidget(parent, min, max, get, set)
     local valueLabel = new("TextLabel", {
-        Size = UDim2.fromOffset(52, 16), Position = UDim2.new(1, -10, 0, 7), AnchorPoint = V2(1, 0),
+        Size = UDim2.fromOffset(52, 16), Position = UDim2.new(1, -10, 0, 7), AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11,
         TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Right,
     }, parent)
@@ -325,7 +309,7 @@ local function sliderWidget(parent, min, max, get, set)
     local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0 }, bar)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
     local dot = new("Frame", {
-        Size = UDim2.fromOffset(10, 10), AnchorPoint = V2(0.5, 0.5),
+        Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, bar)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
@@ -408,7 +392,7 @@ local function caption(text)
     }, Body)
 end
 
---// ============ ROLES ============
+--// ============ EQUIPOS ============
 local function roleOf(plr)
     local t = plr.Team and plr.Team.Name
     if not t then return nil end
@@ -446,7 +430,6 @@ end
 --// ============ ESP ============
 local espData = {}
 local espCounter = nil
-local roleCounters = {}
 
 local function destroyESP(plr)
     local d = espData[plr]
@@ -483,7 +466,7 @@ local function createESP(plr, role)
     local bb = Instance.new("BillboardGui")
     bb.Name = "AraESP"
     bb.Size = UDim2.fromOffset(200, 50)
-    bb.StudsOffset = V3(0, 3.3, 0)
+    bb.StudsOffset = Vector3.new(0, 3.3, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.MaxDistance = Config.ESP.MaxDist
@@ -491,7 +474,8 @@ local function createESP(plr, role)
 
     local nameLbl = new("TextLabel", {
         Text = plr.Name, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1,
-        Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = col, TextStrokeTransparency = 0.3,
+        Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = col,
+        TextStrokeTransparency = 0.3,
     }, bb)
     local distLbl = new("TextLabel", {
         Text = "", Size = UDim2.new(1, 0, 0, 13), Position = UDim2.fromOffset(0, 16),
@@ -501,7 +485,7 @@ local function createESP(plr, role)
 
     local barBg = new("Frame", {
         Size = UDim2.new(1, -60, 0, 3), Position = UDim2.new(0.5, 0, 0, 32),
-        AnchorPoint = V2(0.5, 0), BackgroundColor3 = Color3.fromRGB(25, 25, 25),
+        AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.fromRGB(25, 25, 25),
         BorderSizePixel = 0, Visible = Config.ESP.Health,
     }, bb)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, barBg)
@@ -517,127 +501,23 @@ local function createESP(plr, role)
     }
 end
 
---// ============ ESQUELETOS ============
-local skelData = {}
-local hasDrawing = type(Drawing) == "table" and type(Drawing.new) == "function"
-
-local function destroySkel(plr)
-    local d = skelData[plr]
-    if not d then return end
-    skelData[plr] = nil
-    for _, j in ipairs(d.joints) do
-        if j.line then pcall(function() j.line:Remove() end) end
-        if j.beam then pcall(function() j.beam:Destroy() end) end
-        if j.a0 then pcall(function() j.a0:Destroy() end) end
-        if j.a1 then pcall(function() j.a1:Destroy() end) end
-    end
-end
-
-local function clearAllSkel()
-    for plr in pairs(skelData) do destroySkel(plr) end
-end
-
-local function createSkel(plr, role)
-    if plr == LP or skelData[plr] then return end
-    local char = plr.Character
-    if not char then return end
-
-    local col = roleColor(role)
-    local d = { char = char, role = role, joints = table.create(16) }
-
-    for _, obj in ipairs(char:GetDescendants()) do
-        if obj:IsA("Motor6D") and obj.Part0 and obj.Part1 then
-            local j = { p0 = obj.Part0, p1 = obj.Part1 }
-            if hasDrawing then
-                local line = Drawing.new("Line")
-                line.Color = col
-                line.Thickness = 1
-                line.Transparency = 0.85
-                line.Visible = false
-                j.line = line
-            else
-                local a0 = Instance.new("Attachment")
-                local a1 = Instance.new("Attachment")
-                a0.Parent, a1.Parent = j.p0, j.p1
-                local beam = Instance.new("Beam")
-                beam.Attachment0 = a0
-                beam.Attachment1 = a1
-                beam.Color = ColorSequence.new(col)
-                beam.Width0, beam.Width1 = 0.09, 0.09
-                beam.FaceCamera = true
-                beam.Parent = j.p0
-                j.a0, j.a1, j.beam = a0, a1, beam
-            end
-            d.joints[#d.joints + 1] = j
-        end
-    end
-
-    skelData[plr] = d
-end
-
-bind(RunService.RenderStepped, function()
-    if next(skelData) == nil then return end
-    local cam = getCam()
-    if not cam then return end
-    for plr, d in pairs(skelData) do
-        local char = plr.Character
-        if not char then
-            destroySkel(plr)
-        elseif d.joints[1] and d.joints[1].line then
-            for _, j in ipairs(d.joints) do
-                local p0, p1 = j.p0, j.p1
-                if p0.Parent and p1.Parent then
-                    local a, onA = cam:WorldToViewportPoint(p0.Position)
-                    local b, onB = cam:WorldToViewportPoint(p1.Position)
-                    if onA and onB and a.Z > 0 and b.Z > 0 then
-                        j.line.From = V2(a.X, a.Y)
-                        j.line.To = V2(b.X, b.Y)
-                        j.line.Visible = true
-                    else
-                        j.line.Visible = false
-                    end
-                else
-                    j.line.Visible = false
-                end
-            end
-        end
-    end
-end)
-
---// ============ RECONCILIACIÓN ============
 local function reconcileESP()
     if not Config.ESP.Enabled then
         clearAllESP()
-        clearAllSkel()
         return
     end
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LP then
-            local role = roleOf(plr)
-            local alive = isAlive(plr)
-            local should = role ~= nil and Config.ESP.Roles[role] == true and alive
-            local shouldSkel = should and Config.ESP.SkelEnabled and Config.ESP.Skel[role] == true
-
+            local should = passesESP(plr) and isAlive(plr)
             local d = espData[plr]
             if should then
                 if d and d.char ~= plr.Character then
                     destroyESP(plr)
                     d = nil
                 end
-                if not d then createESP(plr, role) end
+                if not d then createESP(plr, roleOf(plr)) end
             elseif d then
                 destroyESP(plr)
-            end
-
-            local s = skelData[plr]
-            if shouldSkel then
-                if s and s.char ~= plr.Character then
-                    destroySkel(plr)
-                    s = nil
-                end
-                if not s then createSkel(plr, role) end
-            elseif s then
-                destroySkel(plr)
             end
         end
     end
@@ -650,15 +530,11 @@ task.spawn(function()
             reconcileESP()
             local cam = getCam()
             local count = 0
-            local byRole = { Prisoner = 0, Criminal = 0, Police = 0 }
-
             if Config.ESP.Enabled and cam then
                 for plr, d in pairs(espData) do
                     local role = roleOf(plr)
                     if role and Config.ESP.Roles[role] then
                         count += 1
-                        byRole[role] = byRole[role] + 1
-
                         if d.role ~= role then
                             d.role = role
                             local col = roleColor(role)
@@ -667,16 +543,7 @@ task.spawn(function()
                                 d.hl.OutlineColor = col
                             end
                             d.nameLbl.TextColor3 = col
-                            local s = skelData[plr]
-                            if s then
-                                s.role = role
-                                for _, j in ipairs(s.joints) do
-                                    if j.line then j.line.Color = col end
-                                    if j.beam then j.beam.Color = ColorSequence.new(col) end
-                                end
-                            end
                         end
-
                         local char = plr.Character
                         local hrp = char and char:FindFirstChild("HumanoidRootPart")
                         local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -699,9 +566,7 @@ task.spawn(function()
                     end
                 end
             end
-
             if espCounter then espCounter.Text = "Activos: " .. count end
-            for key, lbl in pairs(roleCounters) do lbl.Text = tostring(byRole[key] or 0) end
         end)
     end
 end)
@@ -711,16 +576,13 @@ bind(Players.PlayerAdded, function()
         if Config.ESP.Enabled then pcall(reconcileESP) end
     end)
 end)
-bind(Players.PlayerRemoving, function(plr)
-    destroyESP(plr)
-    destroySkel(plr)
-end)
+bind(Players.PlayerRemoving, destroyESP)
 
 --// ============ AIMBOT ============
 local aiming = false
 
 local FOVCircle = new("Frame", {
-    Size = UDim2.fromOffset(2, 2), AnchorPoint = V2(0.5, 0.5),
+    Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5),
     BackgroundTransparency = 1, Visible = false, ZIndex = 5,
 }, Screen)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, FOVCircle)
@@ -737,7 +599,7 @@ local function getTarget()
             if hrp then
                 local sp, onScreen = cam:WorldToViewportPoint(hrp.Position)
                 if onScreen and sp.Z > 0 then
-                    local d = (V2(sp.X, sp.Y) - mouse).Magnitude
+                    local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
                     if d <= Config.Aim.FOV and d < bestScore then
                         best, bestScore = hrp, d
                     end
@@ -773,59 +635,19 @@ end)
 
 --// ============ FLY ============
 local fly = {
-    enabled = false, conn = nil, bg = nil, target = nil, isVehicle = false,
-    cur = V3(0, 0, 0), savedCollide = nil, movers = table.create(16),
-    lastPos = nil, stuck = 0, checkT = 0, stateT = 0,
+    enabled = false,
+    conn = nil,
+    bv = nil,
+    bg = nil,
+    target = nil,
+    isVehicle = false,
 }
 
-local function restoreMovers()
-    for _, m in ipairs(fly.movers) do
-        pcall(function()
-            if m.force then m.obj.MaxForce = m.force end
-            if m.torque then m.obj.MaxTorque = m.torque end
-            if m.enabled ~= nil then m.obj.Enabled = m.enabled end
-        end)
-    end
-    table.clear(fly.movers)
-end
-
-local function neutralize(model)
-    for _, m in ipairs(model:GetDescendants()) do
-        if m:IsA("BodyVelocity") or m:IsA("BodyGyro") or m:IsA("BodyThrust") then
-            local entry = { obj = m }
-            pcall(function()
-                entry.force = m.MaxForce
-                entry.torque = m.MaxTorque
-                m.MaxForce = V3(0, 0, 0)
-                m.MaxTorque = V3(0, 0, 0)
-            end)
-            fly.movers[#fly.movers + 1] = entry
-        elseif m:IsA("AlignPosition") or m:IsA("AlignOrientation")
-            or m:IsA("VectorForce") or m:IsA("LinearVelocity") then
-            local entry = { obj = m }
-            pcall(function()
-                entry.enabled = m.Enabled
-                m.Enabled = false
-            end)
-            fly.movers[#fly.movers + 1] = entry
-        end
-    end
-end
-
 local function flyDetach()
+    if fly.bv then pcall(function() fly.bv:Destroy() end) fly.bv = nil end
     if fly.bg then pcall(function() fly.bg:Destroy() end) fly.bg = nil end
-    restoreMovers()
-    local char = LP.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp and fly.savedCollide ~= nil then
-        pcall(function() hrp.CanCollide = fly.savedCollide end)
-    end
-    fly.savedCollide = nil
     fly.target = nil
     fly.isVehicle = false
-    fly.cur = V3(0, 0, 0)
-    fly.lastPos = nil
-    fly.stuck = 0
 end
 
 local function flyTarget()
@@ -848,35 +670,26 @@ local function flyAttach(part, isVehicle)
     fly.target = part
     fly.isVehicle = isVehicle
 
+    local bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+    bv.P = 8000
+    bv.Velocity = Vector3.zero
+    bv.Parent = part
+
     local bg = Instance.new("BodyGyro")
-    bg.MaxTorque = V3(1e6, 1e6, 1e6)
-    bg.P = 4500
-    bg.D = 160
+    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+    bg.P = 4000
+    bg.D = 150
     bg.CFrame = part.CFrame
     bg.Parent = part
-    fly.bg = bg
 
-    local char = LP.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    fly.bv, fly.bg = bv, bg
 
-    if isVehicle then
-        if hum then hum.PlatformStand = false end
-        neutralize(part:FindFirstAncestorOfClass("Model") or part.Parent)
-    else
-        if hum then
-            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Physics) end)
-            hum.PlatformStand = true
-        end
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            pcall(function() hrp:SetNetworkOwner(LP) end)
-            fly.savedCollide = hrp.CanCollide
-            hrp.CanCollide = false
-        end
-    end
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum.PlatformStand = not isVehicle end
 end
 
-local function flyStep(dt)
+local function flyStep()
     if not fly.enabled then return end
     local char = LP.Character
     if not char then return end
@@ -886,60 +699,29 @@ local function flyStep(dt)
     local part, isVehicle = flyTarget()
     if not part then return end
     if part ~= fly.target then flyAttach(part, isVehicle) end
-    if not fly.bg then return end
+    if not fly.bv or not fly.bg then return end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and not isVehicle and not hum.PlatformStand then
+        hum.PlatformStand = true
+    end
 
     local look = cam.CFrame
-    local move = V3(0, 0, 0)
+    local move = Vector3.zero
     if UIS:IsKeyDown(Enum.KeyCode.W) then move += look.LookVector end
     if UIS:IsKeyDown(Enum.KeyCode.S) then move -= look.LookVector end
     if UIS:IsKeyDown(Enum.KeyCode.D) then move += look.RightVector end
     if UIS:IsKeyDown(Enum.KeyCode.A) then move -= look.RightVector end
-    if UIS:IsKeyDown(Enum.KeyCode.Space) then move += V3(0, 1, 0) end
+    if UIS:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
-        move -= V3(0, 1, 0)
+        move -= Vector3.yAxis
     end
 
     local mag = move.Magnitude
-    if mag > 0 then move /= mag end
+    if mag > 0 then move = move / mag end
 
-    local desired = move * Config.Fly.Speed
-    local alpha = 1 - math.exp(-dt * 14)
-    fly.cur = fly.cur:Lerp(desired, alpha)
-    if fly.cur.Magnitude < 0.05 then fly.cur = V3(0, 0, 0) end
-
-    pcall(function() part.AssemblyLinearVelocity = fly.cur end)
+    fly.bv.Velocity = move * Config.Fly.Speed
     fly.bg.CFrame = look
-
-    -- reafirmar estado (algunas cosas lo resetean)
-    fly.stateT += dt
-    if fly.stateT >= 0.25 and not isVehicle then
-        fly.stateT = 0
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Physics) end)
-            if not hum.PlatformStand then hum.PlatformStand = true end
-        end
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if hrp and hrp.CanCollide then hrp.CanCollide = false end
-    end
-
-    -- corrección anti-retroceso
-    fly.checkT += dt
-    if fly.checkT >= 0.16 then
-        fly.checkT = 0
-        if desired.Magnitude > 20 then
-            if fly.lastPos and (part.Position - fly.lastPos).Magnitude < 1 then
-                fly.stuck += 1
-                if fly.stuck >= 3 then
-                    pcall(function() part.CFrame = part.CFrame + desired.Unit * 1.2 end)
-                    fly.stuck = 0
-                end
-            else
-                fly.stuck = 0
-            end
-        end
-        fly.lastPos = part.Position
-    end
 end
 
 local function stopFly()
@@ -951,57 +733,37 @@ local function stopFly()
     flyDetach()
     local char = LP.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.PlatformStand = false
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-    end
+    if hum then hum.PlatformStand = false end
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp then pcall(function() hrp.AssemblyLinearVelocity = Vector3.zero end) end
 end
 
 local function startFly()
     if fly.conn then return end
     fly.enabled = true
-    fly.conn = bind(RunService.Heartbeat, function(dt)
-        pcall(flyStep, dt)
+    fly.conn = bind(RunService.RenderStepped, function()
+        pcall(flyStep)
     end)
 end
 
---// ============ NOCLIP ============
-local noclip = { enabled = false, conn = nil, saved = {} }
-
-local function restoreNoclip()
-    for part, v in pairs(noclip.saved) do
-        pcall(function() if part.Parent then part.CanCollide = v end end)
+bind(LP.CharacterAdded, function(char)
+    aiming = false
+    if fly.enabled then stopFly() end
+    local hum = char:WaitForChild("Humanoid", 10)
+    if hum then
+        bind(hum.Died, function()
+            if fly.enabled then stopFly() end
+            if Config.Fly.Enabled then
+                task.delay(2, function()
+                    if Config.Fly.Enabled and LP.Character then startFly() end
+                end)
+            end
+        end)
     end
-    table.clear(noclip.saved)
-end
-
-local function noclipStep()
-    local char = LP.Character
-    if not char then return end
-    for _, p in ipairs(char:GetDescendants()) do
-        if p:IsA("BasePart") and p.CanCollide then
-            if noclip.saved[p] == nil then noclip.saved[p] = true end
-            p.CanCollide = false
-        end
-    end
-end
-
-local function stopNoclip()
-    noclip.enabled = false
-    if noclip.conn then
-        noclip.conn:Disconnect()
-        noclip.conn = nil
-    end
-    restoreNoclip()
-end
-
-local function startNoclip()
-    if noclip.conn then return end
-    noclip.enabled = true
-    noclip.conn = bind(RunService.Stepped, function()
-        pcall(noclipStep)
-    end)
-end
+    task.wait(0.8)
+    if Config.Fly.Enabled and LP.Character then startFly() end
+    if Config.ESP.Enabled then pcall(reconcileESP) end
+end)
 
 --// ============ ESTADO ============
 local function setAim(v)
@@ -1010,20 +772,16 @@ local function setAim(v)
 end
 local function setESP(v)
     Config.ESP.Enabled = v
-    if v then pcall(reconcileESP) else clearAllESP() clearAllSkel() end
+    if v then pcall(reconcileESP) else clearAllESP() end
 end
 local function setFly(v)
     Config.Fly.Enabled = v
     if v then startFly() else stopFly() end
 end
-local function setNoclip(v)
-    Config.Noclip.Enabled = v
-    if v then startNoclip() else stopNoclip() end
-end
 
-local aimW, espW, flyW, noclipW, skelMasterW
-local aimSeg
-local roleChecks, skelChecks = {}, {}
+local aimW, espW, flyW
+local aimSeg, espSeg
+local roleChecks = {}
 
 --// ============ MENÚ ============
 section("MENÚ")
@@ -1064,7 +822,7 @@ do
     local function miniBtn(text, xoff, color)
         local b = new("TextButton", {
             Text = text, Size = UDim2.fromOffset(58, 20), Position = UDim2.new(1, xoff, 0.5, 0),
-            AnchorPoint = V2(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = color,
+            AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = color,
             Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
         }, rQuick)
         new("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
@@ -1072,58 +830,35 @@ do
     end
     local bAll = miniBtn("Todos", -72, Theme.Good)
     local bNone = miniBtn("Ninguno", -10, Theme.Bad)
-
     local function refreshRoles()
-        for _, w in pairs(roleChecks) do w.render() end
-        for _, w in pairs(skelChecks) do w.render() end
+        for key, w in pairs(roleChecks) do w.render() end
     end
-
-    local function setAll(rolesTable, value, skelToo)
-        for key in pairs(ROLES) do
-            rolesTable[key] = value
-            if skelToo then Config.ESP.Skel[key] = value end
-        end
+    bind(bAll.MouseButton1Click, function()
+        for key in pairs(ROLES) do Config.ESP.Roles[key] = true end
         refreshRoles()
         pcall(reconcileESP)
-    end
-
-    bind(bAll.MouseButton1Click, function() setAll(Config.ESP.Roles, true, true) end)
-    bind(bNone.MouseButton1Click, function() setAll(Config.ESP.Roles, false, true) end)
+    end)
+    bind(bNone.MouseButton1Click, function()
+        for key in pairs(ROLES) do Config.ESP.Roles[key] = false end
+        refreshRoles()
+        pcall(reconcileESP)
+    end)
 
     for _, key in ipairs(ROLE_ORDER) do
-        local roleRow = row(ROLES[key].label, 32, 30)
-        -- overlay para clic en toda la fila
-        local overlay = new("TextButton", {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
-        }, roleRow)
-
+        local roleRow = row(ROLES[key].label, 30, 26)
         local swatch = new("Frame", {
-            Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(12, 11),
+            Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(10, 10),
             BackgroundColor3 = ROLES[key].color, BorderSizePixel = 0,
         }, roleRow)
         new("UICorner", { CornerRadius = UDim.new(1, 0) }, swatch)
-
-        local count = new("TextLabel", {
-            Text = "0", Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -38, 0.5, 0),
-            AnchorPoint = V2(1, 0.5), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
-            TextSize = 11, TextColor3 = ROLES[key].color, TextXAlignment = Enum.TextXAlignment.Right,
-        }, roleRow)
-        roleCounters[key] = count
-
         roleChecks[key] = checkWidget(roleRow, function()
             return Config.ESP.Roles[key] == true
         end, function(v)
             Config.ESP.Roles[key] = v
             pcall(reconcileESP)
         end, ROLES[key].color)
-
-        bind(overlay.MouseButton1Click, function()
-            Config.ESP.Roles[key] = not Config.ESP.Roles[key]
-            roleChecks[key].render()
-            pcall(reconcileESP)
-        end)
     end
-    caption("Marca los roles que quieras ver. El número a la derecha es cuántos hay ahora.")
+    caption("Marca los roles que quieras ver (uno, varios o los tres).")
 
     local rN = row("Mostrar nombre")
     toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end)
@@ -1139,47 +874,10 @@ do
 
     local rC = row("Objetivos", 30)
     espCounter = new("TextLabel", {
-        Text = "Activos: 0", Size = UDim2.new(0, 90, 1, 0), Position = UDim2.new(1, -10, 0, 0),
-        AnchorPoint = V2(1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
+        Text = "Activos: 0", Size = UDim2.new(0, 90, 1, 0), Position = UDim2.new(1, -9, 0, 0),
+        AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
         TextSize = 11, TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Right,
     }, rC)
-end
-
-section("ESQUELETOS")
-do
-    local r = row("Esqueletos")
-    skelMasterW = toggleWidget(r, function() return Config.ESP.SkelEnabled end, function(v)
-        Config.ESP.SkelEnabled = v
-        if not v then clearAllSkel() end
-        pcall(reconcileESP)
-    end)
-    caption("Dibuja el esqueleto de los jugadores. Elige abajo de qué roles.")
-
-    for _, key in ipairs(ROLE_ORDER) do
-        local skelRow = row(ROLES[key].label, 32, 30)
-        local overlay = new("TextButton", {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
-        }, skelRow)
-        local swatch = new("Frame", {
-            Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(12, 11),
-            BackgroundColor3 = Theme.Bone, BorderSizePixel = 0,
-        }, skelRow)
-        new("UICorner", { CornerRadius = UDim.new(1, 0) }, swatch)
-
-        skelChecks[key] = checkWidget(skelRow, function()
-            return Config.ESP.Skel[key] == true
-        end, function(v)
-            Config.ESP.Skel[key] = v
-            pcall(reconcileESP)
-        end, ROLES[key].color, "⋀")
-
-        bind(overlay.MouseButton1Click, function()
-            Config.ESP.Skel[key] = not Config.ESP.Skel[key]
-            skelChecks[key].render()
-            pcall(reconcileESP)
-        end)
-    end
-    caption("Requiere el ESP encendido. Si el ejecutor no tiene Drawing, usa beams.")
 end
 
 section("FLY")
@@ -1191,29 +889,20 @@ do
     local rS = row("Velocidad", 44)
     sliderWidget(rS, 20, 400, function() return Config.Fly.Speed end, function(v) Config.Fly.Speed = v end)
 
-    caption("Física pura con aceleración suave: evita el retroceso del anticheat. WASD mueve, Espacio sube, Ctrl/Shift baja.")
-end
-
-section("NOCLIP")
-do
-    local r = row("Noclip (atravesar todo)")
-    noclipW = toggleWidget(r, function() return Config.Noclip.Enabled end, setNoclip)
-    keybindWidget(r, function() return Config.Noclip.Key end, function(k) Config.Noclip.Key = k end)
-    caption("Solo afecta a tu personaje. En vehículos sigue chocando.")
+    caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Entrar o salir de un vehículo se reengancha solo.")
 end
 
 section("SISTEMA")
 do
     local r = row("Reconstruir ESP")
     local b = new("TextButton", {
-        Text = "↻", Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -10, 0.5, 0),
-        AnchorPoint = V2(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
+        Text = "↻", Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -9, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
         Font = Enum.Font.GothamBold, TextSize = 13, BorderSizePixel = 0, AutoButtonColor = false,
     }, r)
     new("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
     bind(b.MouseButton1Click, function()
         clearAllESP()
-        clearAllSkel()
         pcall(reconcileESP)
     end)
 end
@@ -1240,6 +929,7 @@ bind(UIS.InputBegan, function(input, gpe)
     end
 
     if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+
     local k = input.KeyCode
     if not k or k == Enum.KeyCode.Unknown then return end
 
@@ -1250,45 +940,20 @@ bind(UIS.InputBegan, function(input, gpe)
     if Config.Aim.Key and k == Config.Aim.Key then setAim(not Config.Aim.Enabled) return end
     if Config.ESP.Key and k == Config.ESP.Key then setESP(not Config.ESP.Enabled) return end
     if Config.Fly.Key and k == Config.Fly.Key then setFly(not Config.Fly.Enabled) return end
-    if Config.Noclip.Key and k == Config.Noclip.Key then setNoclip(not Config.Noclip.Enabled) return end
 end)
 
 bind(UIS.InputEnded, function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton2 then aiming = false end
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        aiming = false
+    end
 end)
 
 bind(HideBtn.MouseButton1Click, function() Main.Visible = false end)
 
---// ============ RESPAWN ============
-bind(LP.CharacterAdded, function(char)
-    aiming = false
-    if fly.enabled then stopFly() end
-    restoreNoclip()
-
-    local hum = char:WaitForChild("Humanoid", 10)
-    if hum then
-        bind(hum.Died, function()
-            if fly.enabled then stopFly() end
-            if Config.Fly.Enabled then
-                task.delay(2, function()
-                    if Config.Fly.Enabled and LP.Character then startFly() end
-                end)
-            end
-        end)
-    end
-
-    task.wait(0.8)
-    if Config.Fly.Enabled and LP.Character then startFly() end
-    if Config.Noclip.Enabled then startNoclip() end
-    if Config.ESP.Enabled then pcall(reconcileESP) end
-end)
-
 --// ============ UNLOAD ============
 local function Unload()
     pcall(stopFly)
-    pcall(stopNoclip)
     pcall(clearAllESP)
-    pcall(clearAllSkel)
     for _, c in ipairs(Conn) do pcall(function() c:Disconnect() end) end
     table.clear(Conn)
     pcall(function() Screen:Destroy() end)
@@ -1302,8 +967,6 @@ task.spawn(function()
         if aimW then aimW.render(Config.Aim.Enabled) end
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
-        if noclipW then noclipW.render(Config.Noclip.Enabled) end
-        if skelMasterW then skelMasterW.render(Config.ESP.SkelEnabled) end
         if aimSeg then aimSeg.render() end
     end
 end)
