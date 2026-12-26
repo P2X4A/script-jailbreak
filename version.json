@@ -1,6 +1,6 @@
 {
-  "version": "5.1.1",
+  "version": "2.1.0",
   "url": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
   "loader": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua",
-  "notes": "v5.1.1 - fix compatibilidad ejecutores Lua 5.4: eliminado sintaxis Luau (+=, math.clamp, table.clear) reemplazadas por CLAMP local y bucles manuales. Noclip agregado. UI pulida. Mismo enlace RAW."
+  "notes": "v2.1.0 - nueva función velocidad del jugador (WalkSpeed), UI minimalista con colores llamativos, criminal en rojo (ESP), checkboxes con colores de rol, versión del HUB mostrada arriba, eliminada caja ESP (queda solo Highlight), fly corregido (W adelante sin retroceso). Mismo enlace RAW."
 }
