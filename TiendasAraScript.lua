@@ -91,10 +91,10 @@ local Theme = {
 }
 
 --// ============ ROLES (Colores ESP) ============
--- Policía = Azul, Prisionero = Naranja, Criminal = Verde
+-- Policía = Azul, Prisionero = Naranja, Criminal = Rojo
 local ROLES = {
     Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 0),  match = { "prison" } },
-    Criminal = { label = "Criminal",   color = Color3.fromRGB(50, 255, 50),   match = { "crim" } },
+    Criminal = { label = "Criminal",   color = Color3.fromRGB(255, 40, 60),   match = { "crim" } },
     Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
 local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
@@ -110,9 +110,20 @@ local Config = {
         Tracers = true,
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
+    Teleport = { Enabled = false },
+    AntiAFK = { Enabled = false },
+    Rob = { Enabled = false, Key = Enum.KeyCode.B, Range = 20 },
 }
 
 local VERSION = "v2.0.0"
+
+local TELEPORT_LOCATIONS = {
+    { label = "Banco", pos = Vector3.new(-1014, 24, 1004) },
+    { label = "Museo", pos = Vector3.new(-980, 25, 1050) },
+    { label = "Policia", pos = Vector3.new(-1050, 20, 950) },
+    { label = "Aeropuerto", pos = Vector3.new(-1200, 20, 800) },
+    { label = "Spawn", pos = Vector3.new(-1000, 20, 1000) },
+}
 
 local function new(class, props, parent)
     local i = Instance.new(class)
@@ -159,25 +170,12 @@ new("TextLabel", {
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
--- Versión arriba a la derecha del título
+-- Versión
 new("TextLabel", {
-    Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.new(1, -70, 0, 8),
+    Text = VERSION, Size = UDim2.new(0, 50, 0, 18), Position = UDim2.fromOffset(16, 30),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
-    TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Right,
+    TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
-
-new("TextLabel", {
-    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(16, 30),
-    BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 11,
-    TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
-}, Header)
-
-new("TextLabel", {
-    Text = "Policia = Azul · Prisionero = Naranja · Criminal = Verde", Size = UDim2.new(1, -120, 0, 12),
-    Position = UDim2.fromOffset(16, 46), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
-    TextSize = 10, TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
-}, Header)
-
 local HideBtn = new("TextButton", {
     Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
     BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
@@ -789,9 +787,10 @@ local function flyAttach(part, isVehicle)
 
     local bg = Instance.new("BodyGyro")
     bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 10000
+    bg.P = 15000
     bg.D = 300
-    bg.CFrame = part.CFrame
+    local _, yRot, _ = part.CFrame:ToEulerAnglesYXZ()
+    bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
     bg.Parent = part
 
     fly.bv, fly.bg = bv, bg
@@ -833,7 +832,11 @@ local function flyStep()
     if mag > 0 then move = move / mag end
 
     fly.bv.Velocity = move * Config.Fly.Speed
-    fly.bg.CFrame = camCF
+
+    -- BodyGyro: solo rotación en Y (giro horizontal), no forzar orientación completa
+    -- Esto evita que el personaje se devuelva para atrás al girar la cámara
+    local _, yRot, _ = camCF:ToEulerAnglesYXZ()
+    fly.bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
 end
 
 local function stopFly()
@@ -891,9 +894,48 @@ local function setFly(v)
     if v then startFly() else stopFly() end
 end
 
-local aimW, espW, flyW
+local function setAntiAFK(v)
+    Config.AntiAFK.Enabled = v
+end
+
+local function setRob(v)
+    Config.Rob.Enabled = v
+end
+
+local function teleportTo(pos)
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    -- Resetear velocidad y estado para evitar que el servidor revierta el teleporte
+    pcall(function()
+        if hum then hum.PlatformStand = true end
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end)
+
+    task.wait(0.05)
+
+    -- Usar PivotTo (método moderno de Roblox) para teleportar
+    pcall(function()
+        char:PivotTo(CFrame.new(pos))
+    end)
+
+    task.wait(0.05)
+
+    -- Restaurar estado del personaje
+    pcall(function()
+        if hum then hum.PlatformStand = false end
+    end)
+end
+
+local aimW, espW, flyW, tpW, afkW, robW
 local aimSeg, espSeg
 local roleChecks = {}
+local afkTick = 0
 
 --// ============ MENÚ ============
 section("MENÚ")
@@ -973,16 +1015,16 @@ do
     caption("Marca los roles que quieras ver (uno, varios o los tres).")
 
     local rN = row("Mostrar nombre")
-    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end)
+    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end, Theme.Good)
 
     local rD = row("Mostrar distancia")
-    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end)
+    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end, Theme.Good)
 
     local rH = row("Barra de vida")
-    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end)
+    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end, Theme.Good)
 
     local rT = row("Tracers (línea al jugador)")
-    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end)
+    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end, Theme.Good)
 
     local rM = row("Distancia máxima", 46)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
@@ -1007,6 +1049,89 @@ do
     caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Vehículos se reenganchan solos.")
 end
 
+section("ROB")
+do
+    local r = row("Auto-Rob (automatizar robos)")
+    robW = toggleWidget(r, function() return Config.Rob.Enabled end, setRob)
+    keybindWidget(r, function() return Config.Rob.Key end, function(k) Config.Rob.Key = k end)
+
+    local rR = row("Rango", 46)
+    sliderWidget(rR, 5, 50, function() return Config.Rob.Range end, function(v) Config.Rob.Range = v end)
+
+    caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
+    caption("⚠ Advertencia: puede causar problemas de rendimiento en ejecutores débiles.", Theme.Warn)
+end
+
+
+section("TELEPORT")
+do
+    local r = row("Teleport a ubicación", 34)
+    local tpBtnHolder = new("Frame", {
+        Size = UDim2.new(1, -20, 0, 26), Position = UDim2.fromOffset(12, 34), BackgroundTransparency = 1,
+    }, r)
+    new("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, tpBtnHolder)
+
+    local savedPos = nil
+    local function makeTpBtn(text, pos)
+        local b = new("TextButton", {
+            Text = text, Size = UDim2.new(1 / #TELEPORT_LOCATIONS, -4, 1, 0),
+            BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub, Font = Enum.Font.Gotham,
+            TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+        }, tpBtnHolder)
+        new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+        bind(b.MouseButton1Click, function()
+            teleportTo(pos)
+        end)
+        return b
+    end
+
+    for _, loc in ipairs(TELEPORT_LOCATIONS) do
+        makeTpBtn(loc.label, loc.pos)
+    end
+
+    local bSave = new("TextButton", {
+        Text = "Guardar", Size = UDim2.fromOffset(60, 22), Position = UDim2.new(1, -70, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Accent, TextColor3 = Theme.On,
+        Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+    }, r)
+    new("UICorner", { CornerRadius = UDim.new(0, 6) }, bSave)
+    bind(bSave.MouseButton1Click, function()
+        local char = LP.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            savedPos = hrp.Position
+            bSave.Text = "Guardado ✓"
+            task.delay(1.5, function()
+                if bSave.Text == "Guardado ✓" then bSave.Text = "Guardar" end
+            end)
+        end
+    end)
+
+    local bLoad = new("TextButton", {
+        Text = "Cargar", Size = UDim2.fromOffset(56, 22), Position = UDim2.new(1, -8, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub,
+        Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
+    }, r)
+    new("UICorner", { CornerRadius = UDim.new(0, 6) }, bLoad)
+    bind(bLoad.MouseButton1Click, function()
+        if savedPos then teleportTo(savedPos) end
+    end)
+
+    caption("Las coordenadas son aproximadas del mapa base de Jailbreak. Usa Guardar/Cargar para tu posición personal.")
+end
+
+section("ANTI-AFK")
+do
+    local r = row("Anti-AFK (evitar expulsión por inactividad)")
+    afkW = toggleWidget(r, function() return Config.AntiAFK.Enabled end, setAntiAFK)
+    keybindWidget(r, function() return Config.MenuKey end, function(k) Config.MenuKey = k end)
+
+    caption("Mueve tu personaje ligeramente cada 30 segundos para evitar ser expulsado por inactividad.")
+end
+
 section("SISTEMA")
 do
     local r = row("Reconstruir ESP")
@@ -1021,6 +1146,80 @@ do
         pcall(reconcileESP)
     end)
 end
+
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(30)
+        if Config.AntiAFK.Enabled then
+            pcall(function()
+                local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.Jump = true
+                    task.wait(0.5)
+                    hum.Jump = false
+                end
+            end)
+            afkTick = afkTick + 1
+        end
+    end
+end)
+
+--// ============ AUTO-ROB (EFICIENTE) ============
+local robCache = {}
+local robCacheTime = 0
+
+local function refreshRobCache()
+    robCache = {}
+    robCacheTime = tick()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
+            local parent = obj.Parent
+            if parent and parent:IsA("BasePart") then
+                robCache[#robCache + 1] = obj
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(5)
+        pcall(refreshRobCache)
+    end
+end)
+
+local function autoRobStep()
+    if not Config.Rob.Enabled then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local range = Config.Rob.Range
+
+    for _, obj in ipairs(robCache) do
+        if obj and obj.Parent then
+            local dist = (hrp.Position - obj.Parent.Position).Magnitude
+            if dist <= range then
+                pcall(function()
+                    if obj:IsA("ProximityPrompt") then
+                        fireproximityprompt(obj)
+                    elseif obj:IsA("ClickDetector") then
+                        clickdetector(obj)
+                    end
+                end)
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(0.8)
+        pcall(autoRobStep)
+    end
+end)
 
 --// ============ INPUT ============
 bind(UIS.InputBegan, function(input, gpe)
@@ -1055,6 +1254,8 @@ bind(UIS.InputBegan, function(input, gpe)
     if Config.Aim.Key and k == Config.Aim.Key then setAim(not Config.Aim.Enabled) return end
     if Config.ESP.Key and k == Config.ESP.Key then setESP(not Config.ESP.Enabled) return end
     if Config.Fly.Key and k == Config.Fly.Key then setFly(not Config.Fly.Enabled) return end
+    if Config.Rob.Key and k == Config.Rob.Key then setRob(not Config.Rob.Enabled) return end
+
 end)
 
 bind(UIS.InputEnded, function(input)
@@ -1082,6 +1283,9 @@ task.spawn(function()
         if aimW then aimW.render(Config.Aim.Enabled) end
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
+        if robW then robW.render(Config.Rob.Enabled) end
+
+        if afkW then afkW.render(Config.AntiAFK.Enabled) end
         if aimSeg then aimSeg.render() end
     end
 end)
