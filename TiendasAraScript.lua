@@ -1,12 +1,12 @@
 --=============================================================
---  🦜 Tiendas Ara HUB · Jailbreak  ·  v2 (Final)
---  Aimbot (clic derecho · teamcheck) · ESP multirol · Fly (pie/vehículo)
+--  🦜 Tiendas Ara HUB · Jailbreak · v2.1.0
+--  Aimbot · ESP multirol · Fly · Teleport · Anti-AFK · Auto-Rob
 --  LocalScript / ejecutor
 --
 --  USO
 --   1. Ejecuta dentro de Jailbreak.
 --   2. RightShift abre / cierra el menú.
---   3. Z aimbot · X ESP · V fly (todo rebindable).
+--   3. Z aimbot · X ESP · V fly · B velocidad (todo rebindable).
 --   4. ESP: marca uno, varios o los tres roles con las casillas.
 --   5. Clic derecho sobre un bind = borrarlo.
 --=============================================================
@@ -24,6 +24,7 @@ local RunService       = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
 local Workspace        = game:GetService("Workspace")
+local Lighting         = game:GetService("Lighting")
 
 local UIS = UserInputService
 local LP  = Players.LocalPlayer
@@ -71,23 +72,24 @@ end
 if LP.Character then hardenCharacter(LP.Character) end
 bind(LP.CharacterAdded, hardenCharacter)
 
---// ============ TEMA (ROJO / NARANJA) ============
+--// ============ TEMA MODERNO (Neón / Vibrante) ============
 local Theme = {
-    Bg        = Color3.fromRGB(10, 8, 10),
-    Bg2       = Color3.fromRGB(18, 14, 18),
-    Panel     = Color3.fromRGB(26, 18, 22),
-    Row       = Color3.fromRGB(34, 22, 28),
-    RowHover  = Color3.fromRGB(46, 28, 38),
-    Stroke    = Color3.fromRGB(60, 30, 40),
-    Text      = Color3.fromRGB(255, 220, 210),
-    Sub       = Color3.fromRGB(200, 140, 120),
-    Accent    = Color3.fromRGB(255, 80, 40),
-    Accent2   = Color3.fromRGB(255, 140, 60),
+    Bg        = Color3.fromRGB(15, 10, 20),
+    Bg2       = Color3.fromRGB(25, 15, 35),
+    Panel     = Color3.fromRGB(35, 25, 50),
+    Row       = Color3.fromRGB(45, 32, 60),
+    RowHover  = Color3.fromRGB(58, 40, 75),
+    Stroke    = Color3.fromRGB(80, 40, 120),
+    Text      = Color3.fromRGB(255, 240, 250),
+    Sub       = Color3.fromRGB(200, 160, 200),
+    Accent    = Color3.fromRGB(255, 40, 120),   -- Rosa neón
+    Accent2   = Color3.fromRGB(255, 140, 60),   -- Naranja vivo
+    Accent3   = Color3.fromRGB(120, 200, 255),  -- Cian claro
     On        = Color3.fromRGB(255, 255, 255),
-    Off       = Color3.fromRGB(50, 30, 38),
-    Good      = Color3.fromRGB(255, 60, 40),
-    Bad       = Color3.fromRGB(220, 40, 40),
-    Warn      = Color3.fromRGB(255, 120, 50),
+    Off       = Color3.fromRGB(60, 40, 60),
+    Good      = Color3.fromRGB(50, 255, 120),   -- Verde neón
+    Bad       = Color3.fromRGB(255, 50, 60),    -- Rojo vivo
+    Warn      = Color3.fromRGB(255, 180, 40),   -- Amarillo naranja
 }
 
 --// ============ ROLES (Colores ESP) ============
@@ -97,7 +99,7 @@ local ROLES = {
     Criminal = { label = "Criminal",   color = Color3.fromRGB(255, 40, 60),   match = { "crim" } },
     Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
-local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
+local ROLE_ORDER = { "Prisionero", "Criminal", "Policia" }
 
 --// ============ CONFIG ============
 local Config = {
@@ -105,9 +107,8 @@ local Config = {
     Aim = { Enabled = false, Key = Enum.KeyCode.Z, Role = "Todos", FOV = 140, Smooth = 0.30 },
     ESP = {
         Enabled = false, Key = Enum.KeyCode.X,
-        Roles = { Prisoner = true, Criminal = true, Police = true },
-        Names = true, Dist = true, Health = true, MaxDist = 900,
-        Tracers = true,
+        Roles = { Prisionero = true, Criminal = true, Policia = true },
+        Names = true, Dist = true, Health = true, MaxDist = 900, Tracers = true,
     },
     Fly = { Enabled = false, Key = Enum.KeyCode.V, Speed = 90 },
     Teleport = { Enabled = false },
@@ -115,16 +116,17 @@ local Config = {
     Rob = { Enabled = false, Key = Enum.KeyCode.B, Range = 20 },
 }
 
-local VERSION = "v2.0.0"
+local VERSION = "v2.1.0"
 
 local TELEPORT_LOCATIONS = {
-    { label = "Banco", pos = Vector3.new(-1014, 24, 1004) },
-    { label = "Museo", pos = Vector3.new(-980, 25, 1050) },
-    { label = "Policia", pos = Vector3.new(-1050, 20, 950) },
+    { label = "Banco",  pos = Vector3.new(-1014, 24, 1004) },
+    { label = "Museo",  pos = Vector3.new(-980, 25, 1050) },
+    { label = "Policia",pos = Vector3.new(-1050, 20, 950) },
     { label = "Aeropuerto", pos = Vector3.new(-1200, 20, 800) },
-    { label = "Spawn", pos = Vector3.new(-1000, 20, 1000) },
+    { label = "Spawn",  pos = Vector3.new(-1000, 20, 1000) },
 }
 
+--// ============ FUNCIONES AUXILIARES ============
 local function new(class, props, parent)
     local i = Instance.new(class)
     for k, v in pairs(props or {}) do
@@ -135,62 +137,151 @@ local function new(class, props, parent)
     return i
 end
 
---// ============ GUI ============
+--// ============ PANTALLA DE CARGA ============
+local LoadingScreen = new("ScreenGui", {
+    Name = "AraLoading", ResetOnSpawn = false, IgnoreGuiInset = true,
+    DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, guiParent)
+
+local LoadBg = new("Frame", {
+    Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
+    BackgroundColor3 = Theme.Bg, BorderSizePixel = 0,
+}, LoadingScreen)
+new("UICorner", { CornerRadius = UDim.new(0, 0) }, LoadBg)
+
+-- Gradiente de fondo de carga
+local loadGrad = new("UIGradient", {
+    Rotation = 45,
+    Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
+}, LoadBg)
+
+-- Título de carga
+local LoadTitle = new("TextLabel", {
+    Name = "LoadTitle", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0.5, 0.4),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBlack, TextSize = 32,
+    TextColor3 = Theme.Accent, Text = "🦜 Tiendas Ara HUB",
+}, LoadBg)
+
+local LoadSub = new("TextLabel", {
+    Name = "LoadSub", Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromScale(0.5, 0.48),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham, TextSize = 14,
+    TextColor3 = Theme.Sub, Text = "Bienvenido a Tiendas Ara Hub",
+}, LoadBg)
+
+local LoadProg = new("TextLabel", {
+    Name = "LoadProg", Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromScale(0.5, 0.56),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham, TextSize = 12,
+    TextColor3 = Theme.Accent2, Text = "Iniciando...",
+}, LoadBg)
+
+local LoadBarBg = new("Frame", {
+    Size = UDim2.new(0, 300, 0, 8), Position = UDim2.fromScale(0.5, 0.64),
+    AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
+}, LoadBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarBg)
+
+local LoadBarFill = new("Frame", {
+    Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+}, LoadBarBg)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, LoadBarFill)
+
+-- Animación de carga
+task.spawn(function()
+    local steps = {
+        { text = "Iniciando...",   wait = 0.4 },
+        { text = "Cargando módulos...", wait = 0.5 },
+        { text = "Conectando servicios...", wait = 0.6 },
+        { text = "Preparando interfaz...", wait = 0.5 },
+        { text = "Listo.", wait = 0.4 },
+    }
+    for _, step in ipairs(steps) do
+        LoadProg.Text = step.text
+        TweenService:Create(LoadBarFill, TweenInfo.new(step.wait), { Size = UDim2.new(1, 0, 1, 0) }):Play()
+        task.wait(step.wait + 0.3)
+    end
+    task.wait(0.3)
+    TweenService:Create(LoadBg, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(LoadTitle, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+    TweenService:Create(LoadSub, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+    TweenService:Create(LoadProg, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+    TweenService:Create(LoadBarBg, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(LoadBarFill, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    task.wait(0.6)
+    LoadScreen:Destroy()
+end)
+
+--// ============ GUI PRINCIPAL ============
 local Screen = new("ScreenGui", {
     Name = "AraHub", ResetOnSpawn = false, IgnoreGuiInset = true,
     DisplayOrder = 2147483000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, guiParent)
 
 local Main = new("Frame", {
-    Size = UDim2.fromOffset(370, 520),
-    Position = UDim2.fromOffset(40, 90),
+    Name = "Main", Size = UDim2.fromOffset(360, 540),
+    Position = UDim2.fromOffset(40, 100),
     BackgroundColor3 = Theme.Bg, BorderSizePixel = 0,
 }, Screen)
-new("UICorner", { CornerRadius = UDim.new(0, 14) }, Main)
-new("UIStroke", { Color = Theme.Accent, Thickness = 1.5, Transparency = 0.3 }, Main)
+new("UICorner", { CornerRadius = UDim.new(0, 16) }, Main)
+new("UIStroke", { Color = Theme.Accent, Thickness = 2, Transparency = 0.2 }, Main)
+
+-- Gradiente del menú principal
+local mainGrad = new("UIGradient", {
+    Rotation = 45,
+    Color = ColorSequence.new(Theme.Bg, Theme.Bg2),
+}, Main)
 
 local Header = new("Frame", {
-    Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
+    Name = "Header", Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Main)
-new("UICorner", { CornerRadius = UDim.new(0, 14) }, Header)
+new("UICorner", { CornerRadius = UDim.new(0, 16) }, Header)
 new("Frame", {
     Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20),
     BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
 }, Header)
 new("Frame", {
-    Size = UDim2.new(0, 4, 0, 26), Position = UDim2.fromOffset(0, 16),
+    Size = UDim2.new(0, 4, 0, 28), Position = UDim2.fromOffset(0, 16),
     BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, Header:FindFirstChildWhichIsA("Frame"))
 
--- Título principal
+-- Título principal (izquierda)
 new("TextLabel", {
-    Text = "🦜 Tiendas Ara HUB", Size = UDim2.new(1, -120, 0, 22), Position = UDim2.fromOffset(16, 6),
-    BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 17,
+    Name = "Title", Text = "🦜 Ara HUB", Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(18, 6),
+    BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 20,
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
--- Versión
+-- Versión (izquierda, debajo del título)
 new("TextLabel", {
-    Text = VERSION, Size = UDim2.new(0, 50, 0, 18), Position = UDim2.fromOffset(16, 30),
+    Name = "Version", Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.fromOffset(18, 32),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
     TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
+
+new("TextLabel", {
+    Name = "Subtitle", Text = "Jailbreak", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(18, 50),
+    BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12,
+    TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
+}, Header)
+
 local HideBtn = new("TextButton", {
-    Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
-    BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
-    TextSize = 16, BorderSizePixel = 0, AutoButtonColor = false,
+    Name = "HideBtn", Text = "✕", Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -40, 0, 16),
+    BackgroundColor3 = Theme.Bad, TextColor3 = Theme.On, Font = Enum.Font.GothamBold,
+    TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
 }, Header)
 new("UICorner", { CornerRadius = UDim.new(0, 8) }, HideBtn)
 
 local Body = new("ScrollingFrame", {
-    Size = UDim2.new(1, -16, 1, -74), Position = UDim2.fromOffset(8, 70),
+    Name = "Body", Size = UDim2.new(1, -20, 1, -70), Position = UDim2.fromOffset(10, 66),
     BackgroundTransparency = 1, BorderSizePixel = 0,
     ScrollBarThickness = 4, ScrollBarImageColor3 = Theme.Accent,
     CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 }, Main)
-new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, Body)
-new("UIPadding", { PaddingBottom = UDim.new(0, 10) }, Body)
+new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Body)
+new("UIPadding", { PaddingBottom = UDim.new(0, 14) }, Body)
 
 local dragging, dragStart, startPos
 bind(Header.InputBegan, function(i)
@@ -210,36 +301,36 @@ bind(UIS.InputEnded, function(i)
     end
 end)
 
---// ============ WIDGETS ============
+--// ============ WIDGETS MEJORADOS ============
 local function section(text)
-    local f = new("Frame", { Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1 }, Body)
+    local f = new("Frame", { Name = "Section", Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1 }, Body)
     new("Frame", {
-        Size = UDim2.new(0, 4, 0, 14), Position = UDim2.fromOffset(0, 6),
+        Size = UDim2.new(0, 4, 0, 16), Position = UDim2.fromOffset(0, 6),
         BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
     }, f)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, f:FindFirstChildWhichIsA("Frame"))
     new("TextLabel", {
-        Text = text, Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(12, 0),
-        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 12,
-        TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
+        Name = "Label", Text = text, Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(12, 0),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 13,
+        TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
     }, f)
     return f
 end
 
 local function row(text, height, pad)
-    height = height or 34
-    pad = pad or 12
+    height = height or 36
+    pad = pad or 14
     local f = new("Frame", {
-        Size = UDim2.new(1, 0, 0, height),
+        Name = "Row", Size = UDim2.new(1, 0, 0, height),
         BackgroundColor3 = Theme.Row, BorderSizePixel = 0,
     }, Body)
-    new("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
-    new("UIStroke", { Color = Theme.Stroke, Thickness = 1, Transparency = 0.4 }, f)
-    local centered = height <= 40
+    new("UICorner", { CornerRadius = UDim.new(0, 12) }, f)
+    new("UIStroke", { Color = Theme.Stroke, Thickness = 1.5, Transparency = 0.3 }, f)
+    local centered = height <= 42
     local lbl = new("TextLabel", {
-        Text = text,
-        Size = centered and UDim2.new(1, -pad - 100, 1, 0) or UDim2.new(1, -pad - 10, 0, 18),
-        Position = centered and UDim2.fromOffset(pad, 0) or UDim2.fromOffset(pad, 8),
+        Name = "Label", Text = text,
+        Size = centered and UDim2.new(1, -pad - 110, 1, 0) or UDim2.new(1, -pad - 10, 0, 18),
+        Position = centered and UDim2.fromOffset(pad, 0) or UDim2.fromOffset(pad, 9),
         BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12,
         TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = centered and Enum.TextYAlignment.Center or Enum.TextYAlignment.Top,
@@ -253,23 +344,26 @@ local function row(text, height, pad)
     return f, lbl
 end
 
-local function toggleWidget(parent, get, set)
+local function toggleWidget(parent, get, set, color)
+    color = color or Theme.Accent
     local track = new("Frame", {
-        Size = UDim2.fromOffset(42, 22), Position = UDim2.new(1, -10, 0.5, 0),
+        Name = "Track", Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -12, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Off, BorderSizePixel = 0,
     }, parent)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
+    local stroke = new("UIStroke", { Color = color, Thickness = 1.5, Transparency = 0.4 }, track)
     local knob = new("Frame", {
-        Size = UDim2.fromOffset(18, 18), Position = UDim2.new(0, 2, 0.5, 0),
+        Name = "Knob", Size = UDim2.fromOffset(20, 20), Position = UDim2.new(0, 2, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, track)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
-    local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, track)
+    local btn = new("TextButton", { Name = "Btn", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, track)
 
     local function render(v)
-        TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = v and Theme.Accent or Theme.Off }):Play()
-        TweenService:Create(knob, TweenInfo.new(0.18), {
-            Position = v and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+        TweenService:Create(track, TweenInfo.new(0.2), { BackgroundColor3 = v and color or Theme.Off }):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), { Transparency = v and 0 or 0.4 }):Play()
+        TweenService:Create(knob, TweenInfo.new(0.2), {
+            Position = v and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
         }):Play()
     end
     bind(btn.MouseButton1Click, function()
@@ -283,16 +377,16 @@ end
 
 local function checkWidget(parent, get, set, color)
     local box = new("Frame", {
-        Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -10, 0.5, 0),
+        Name = "Box", Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -12, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
     }, parent)
-    new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
-    local stroke = new("UIStroke", { Color = Theme.Stroke, Thickness = 1.5 }, box)
+    new("UICorner", { CornerRadius = UDim.new(0, 8) }, box)
+    local stroke = new("UIStroke", { Color = color, Thickness = 2 }, box)
     local mark = new("TextLabel", {
-        Text = "✓", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-        Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Theme.On, Visible = false,
+        Name = "Mark", Text = "✓", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBlack, TextSize = 16, TextColor3 = Theme.On, Visible = false,
     }, box)
-    local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, box)
+    local btn = new("TextButton", { Name = "Btn", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, box)
 
     local function render()
         local v = get()
@@ -314,11 +408,11 @@ local function keyName(k) return k and k.Name or "—" end
 
 local function keybindWidget(parent, get, set)
     local b = new("TextButton", {
-        Text = keyName(get()), Size = UDim2.fromOffset(64, 22), Position = UDim2.new(1, -56, 0.5, 0),
+        Name = "KeyBtn", Text = keyName(get()), Size = UDim2.fromOffset(66, 24), Position = UDim2.new(1, -60, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub,
         Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false,
     }, parent)
-    new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+    new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
 
     local function render()
         b.Text = keyName(get())
@@ -341,20 +435,20 @@ end
 
 local function sliderWidget(parent, min, max, get, set)
     local valueLabel = new("TextLabel", {
-        Size = UDim2.fromOffset(56, 18), Position = UDim2.new(1, -10, 0, 7), AnchorPoint = Vector2.new(1, 0),
+        Name = "ValueLabel", Size = UDim2.fromOffset(60, 18), Position = UDim2.new(1, -12, 0, 7), AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11,
         TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Right,
     }, parent)
 
     local bar = new("Frame", {
-        Size = UDim2.new(1, -22, 0, 6), Position = UDim2.new(0, 12, 1, -12),
+        Name = "Bar", Size = UDim2.new(1, -26, 0, 7), Position = UDim2.new(0, 14, 1, -14),
         BackgroundColor3 = Theme.Panel, BorderSizePixel = 0,
     }, parent)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
-    local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0 }, bar)
+    local fill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0 }, bar)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
     local dot = new("Frame", {
-        Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0.5, 0.5),
+        Name = "Dot", Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, bar)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
@@ -394,10 +488,10 @@ end
 
 local function segmentWidget(parent, options, get, set)
     local holder = new("Frame", {
-        Size = UDim2.new(1, -22, 0, 26), Position = UDim2.fromOffset(12, 32), BackgroundTransparency = 1,
+        Name = "Holder", Size = UDim2.new(1, -26, 0, 28), Position = UDim2.fromOffset(14, 34), BackgroundTransparency = 1,
     }, parent)
     new("UIListLayout", {
-        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5),
+        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, holder)
 
@@ -413,11 +507,11 @@ local function segmentWidget(parent, options, get, set)
 
     for _, opt in ipairs(options) do
         local b = new("TextButton", {
-            Text = opt.label, Size = UDim2.new(1 / #options, -4, 1, 0),
+            Name = opt.value .. "Btn", Text = opt.label, Size = UDim2.new(1 / #options, -5, 1, 0),
             BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Sub, Font = Enum.Font.Gotham,
             TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false,
         }, holder)
-        new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+        new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
         buttons[opt.value] = b
         bind(b.MouseButton1Click, function()
             set(opt.value)
@@ -429,10 +523,11 @@ local function segmentWidget(parent, options, get, set)
     return { render = render }
 end
 
-local function caption(text)
+local function caption(text, color)
+    color = color or Theme.Sub
     return new("TextLabel", {
-        Text = text, Size = UDim2.new(1, -10, 0, 16), BackgroundTransparency = 1,
-        Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = Theme.Sub,
+        Name = "Caption", Text = text, Size = UDim2.new(1, -12, 0, 16), BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = color,
         TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
     }, Body)
 end
@@ -472,7 +567,7 @@ local function passesAim(plr)
     return roleOf(plr) == Config.Aim.Role
 end
 
---// ============ ESP (solo Highlight, sin caja 3D) ============
+--// ============ ESP (solo Highlight) ============
 local espData = {}
 local espCounter = nil
 
@@ -503,7 +598,7 @@ local function createESP(plr, role)
         hl.Adornee = char
         hl.FillColor = col
         hl.OutlineColor = col
-        hl.FillTransparency = 0.7
+        hl.FillTransparency = 0.65
         hl.OutlineTransparency = 0
         hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
         hl.Parent = char
@@ -511,33 +606,33 @@ local function createESP(plr, role)
 
     local bb = Instance.new("BillboardGui")
     bb.Name = "AraESP"
-    bb.Size = UDim2.fromOffset(210, 56)
-    bb.StudsOffset = Vector3.new(0, 3.6, 0)
+    bb.Size = UDim2.fromOffset(200, 52)
+    bb.StudsOffset = Vector3.new(0, 3.4, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.MaxDistance = Config.ESP.MaxDist
     bb.Parent = hrp
 
     local nameLbl = new("TextLabel", {
-        Text = plr.Name, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1,
+        Text = plr.Name, Size = UDim2.new(1, 0, 0, 17), BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = col,
         TextStrokeTransparency = 0.3,
     }, bb)
     local distLbl = new("TextLabel", {
-        Text = "", Size = UDim2.new(1, 0, 0, 15), Position = UDim2.fromOffset(0, 18),
-        BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12,
-        TextColor3 = Color3.fromRGB(240, 200, 190), TextStrokeTransparency = 0.3,
+        Text = "", Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 17),
+        BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 11,
+        TextColor3 = Color3.fromRGB(240, 210, 200), TextStrokeTransparency = 0.3,
     }, bb)
     local roleLbl = new("TextLabel", {
-        Text = ROLES[role] and ROLES[role].label or "", Size = UDim2.new(1, 0, 0, 14),
-        Position = UDim2.fromOffset(0, 33), BackgroundTransparency = 1,
-        Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = Theme.Sub,
+        Text = ROLES[role] and ROLES[role].label or "", Size = UDim2.new(1, 0, 0, 13),
+        Position = UDim2.fromOffset(0, 31), BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = Theme.Sub,
         TextStrokeTransparency = 0.3,
     }, bb)
 
     local barBg = new("Frame", {
-        Size = UDim2.new(1, -70, 0, 4), Position = UDim2.new(0.5, 0, 0, 50),
-        AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.fromRGB(30, 20, 24),
+        Size = UDim2.new(1, -70, 0, 4), Position = UDim2.new(0.5, 0, 0, 48),
+        AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.fromRGB(35, 25, 35),
         BorderSizePixel = 0, Visible = Config.ESP.Health,
     }, bb)
     new("UICorner", { CornerRadius = UDim.new(1, 0) }, barBg)
@@ -559,8 +654,8 @@ local function createESP(plr, role)
             tracer.Attachment1 = att1
             tracer.Color = ColorSequence.new(col)
             tracer.Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.35),
-                NumberSequenceKeypoint.new(1, 0.55),
+                NumberSequenceKeypoint.new(0, 0.3),
+                NumberSequenceKeypoint.new(1, 0.5),
             })
             tracer.Width0 = 0.06
             tracer.Width1 = 0.06
@@ -675,7 +770,7 @@ bind(Players.PlayerRemoving, destroyESP)
 local aiming = false
 
 local FOVCircle = new("Frame", {
-    Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5),
+    Name = "FOVCircle", Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5),
     BackgroundTransparency = 1, Visible = false, ZIndex = 5,
 }, Screen)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, FOVCircle)
@@ -742,21 +837,26 @@ bind(RunService.RenderStepped, function()
     end
 end)
 
---// ============ FLY (corregido: no devuelve para atrás) ============
+--// ============ FLY (CFrame, sin reversión del servidor) ============
 local fly = {
     enabled = false,
     conn = nil,
-    bv = nil,
-    bg = nil,
     target = nil,
     isVehicle = false,
 }
 
 local function flyDetach()
-    if fly.bv then pcall(function() fly.bv:Destroy() end) fly.bv = nil end
-    if fly.bg then pcall(function() fly.bg:Destroy() end) fly.bg = nil end
     fly.target = nil
     fly.isVehicle = false
+
+    local char = LP.Character
+    if char then
+        for _, partObj in ipairs(char:GetDescendants()) do
+            if partObj:IsA("BasePart") then
+                partObj.CanCollide = true
+            end
+        end
+    end
 end
 
 local function flyTarget()
@@ -779,22 +879,6 @@ local function flyAttach(part, isVehicle)
     fly.target = part
     fly.isVehicle = isVehicle
 
-    local bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    bv.P = 15000
-    bv.Velocity = ZERO3()
-    bv.Parent = part
-
-    local bg = Instance.new("BodyGyro")
-    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 15000
-    bg.D = 300
-    local _, yRot, _ = part.CFrame:ToEulerAnglesYXZ()
-    bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
-    bg.Parent = part
-
-    fly.bv, fly.bg = bv, bg
-
     local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
     if hum then hum.PlatformStand = not isVehicle end
 end
@@ -809,14 +893,15 @@ local function flyStep()
     local part, isVehicle = flyTarget()
     if not part then return end
     if part ~= fly.target then flyAttach(part, isVehicle) end
-    if not fly.bv or not fly.bg then return end
 
     local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
     if hum and not isVehicle and not hum.PlatformStand then
         hum.PlatformStand = true
     end
 
-    -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
     local camCF = cam.CFrame
     local move = ZERO3()
     if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
@@ -831,12 +916,14 @@ local function flyStep()
     local mag = move.Magnitude
     if mag > 0 then move = move / mag end
 
-    fly.bv.Velocity = move * Config.Fly.Speed
+    local newPos = hrp.Position + move * Config.Fly.Speed * 0.05
+    hrp.CFrame = CFrame.new(newPos) * CFrame.Angles(0, camCF:ToEulerAnglesYXZ(), 0)
 
-    -- BodyGyro: solo rotación en Y (giro horizontal), no forzar orientación completa
-    -- Esto evita que el personaje se devuelva para atrás al girar la cámara
-    local _, yRot, _ = camCF:ToEulerAnglesYXZ()
-    fly.bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
+    for _, partObj in ipairs(char:GetDescendants()) do
+        if partObj:IsA("BasePart") then
+            partObj.CanCollide = false
+        end
+    end
 end
 
 local function stopFly()
@@ -864,6 +951,7 @@ end
 bind(LP.CharacterAdded, function(char)
     aiming = false
     if fly.enabled then stopFly() end
+    task.wait(0.5)
     local hum = char:WaitForChild("Humanoid", 10)
     if hum then
         bind(hum.Died, function()
@@ -880,6 +968,90 @@ bind(LP.CharacterAdded, function(char)
     if Config.ESP.Enabled then pcall(reconcileESP) end
 end)
 
+--// ============ TELEPORT ============
+local function teleportTo(pos)
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    pcall(function()
+        if hum then hum.PlatformStand = true end
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end)
+
+    task.wait(0.05)
+
+    pcall(function()
+        char:PivotTo(CFrame.new(pos))
+    end)
+
+    task.wait(0.05)
+
+    pcall(function()
+        if hum then hum.PlatformStand = false end
+    end)
+end
+
+--// ============ AUTO-ROB (EFICIENTE) ============
+local robCache = {}
+local robCacheTime = 0
+
+local function refreshRobCache()
+    robCache = {}
+    robCacheTime = tick()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
+            local parent = obj.Parent
+            if parent and parent:IsA("BasePart") then
+                robCache[#robCache + 1] = obj
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(5)
+        pcall(refreshRobCache)
+    end
+end)
+
+local function autoRobStep()
+    if not Config.Rob.Enabled then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local range = Config.Rob.Range
+
+    for _, obj in ipairs(robCache) do
+        if obj and obj.Parent then
+            local dist = (hrp.Position - obj.Parent.Position).Magnitude
+            if dist <= range then
+                pcall(function()
+                    if obj:IsA("ProximityPrompt") then
+                        fireproximityprompt(obj)
+                    elseif obj:IsA("ClickDetector") then
+                        clickdetector(obj)
+                    end
+                end)
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(0.8)
+        pcall(autoRobStep)
+    end
+end)
+
 --// ============ ESTADO ============
 local function setAim(v)
     Config.Aim.Enabled = v
@@ -893,46 +1065,14 @@ local function setFly(v)
     Config.Fly.Enabled = v
     if v then startFly() else stopFly() end
 end
-
+local function setRob(v)
+    Config.Rob.Enabled = v
+end
 local function setAntiAFK(v)
     Config.AntiAFK.Enabled = v
 end
 
-local function setRob(v)
-    Config.Rob.Enabled = v
-end
-
-local function teleportTo(pos)
-    local char = LP.Character
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-
-    local hum = char:FindFirstChildOfClass("Humanoid")
-
-    -- Resetear velocidad y estado para evitar que el servidor revierta el teleporte
-    pcall(function()
-        if hum then hum.PlatformStand = true end
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
-    end)
-
-    task.wait(0.05)
-
-    -- Usar PivotTo (método moderno de Roblox) para teleportar
-    pcall(function()
-        char:PivotTo(CFrame.new(pos))
-    end)
-
-    task.wait(0.05)
-
-    -- Restaurar estado del personaje
-    pcall(function()
-        if hum then hum.PlatformStand = false end
-    end)
-end
-
-local aimW, espW, flyW, tpW, afkW, robW
+local aimW, espW, flyW, robW, tpW, afkW
 local aimSeg, espSeg
 local roleChecks = {}
 local afkTick = 0
@@ -950,19 +1090,19 @@ do
     aimW = toggleWidget(r, function() return Config.Aim.Enabled end, setAim)
     keybindWidget(r, function() return Config.Aim.Key end, function(k) Config.Aim.Key = k end)
 
-    local rTeam = row("Equipo objetivo", 66)
+    local rTeam = row("Equipo objetivo", 68)
     aimSeg = segmentWidget(rTeam, {
         { label = "Todos", value = "Todos" },
-        { label = "Prisionero", value = "Prisoner" },
+        { label = "Prisionero", value = "Prisionero" },
         { label = "Criminal", value = "Criminal" },
-        { label = "Policia", value = "Police" },
+        { label = "Policia", value = "Policia" },
     }, function() return Config.Aim.Role end, function(v) Config.Aim.Role = v end)
     caption("El aim solo fija al equipo marcado. Prioriza cabeza.")
 
-    local rFov = row("FOV", 46)
+    local rFov = row("FOV", 48)
     sliderWidget(rFov, 30, 500, function() return Config.Aim.FOV end, function(v) Config.Aim.FOV = v end)
 
-    local rSm = row("Suavizado", 46)
+    local rSm = row("Suavizado", 48)
     sliderWidget(rSm, 0.05, 1, function() return Config.Aim.Smooth end, function(v) Config.Aim.Smooth = v end)
 end
 
@@ -975,15 +1115,15 @@ do
     local rQuick = row("Selección rápida")
     local function miniBtn(text, xoff, color)
         local b = new("TextButton", {
-            Text = text, Size = UDim2.fromOffset(60, 22), Position = UDim2.new(1, xoff, 0.5, 0),
+            Text = text, Size = UDim2.fromOffset(62, 24), Position = UDim2.new(1, xoff, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = color,
             Font = Enum.Font.GothamBold, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false,
         }, rQuick)
-        new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+        new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
         return b
     end
-    local bAll = miniBtn("Todos", -74, Theme.Good)
-    local bNone = miniBtn("Ninguno", -12, Theme.Bad)
+    local bAll = miniBtn("Todos", -76, Theme.Good)
+    local bNone = miniBtn("Ninguno", -14, Theme.Bad)
     local function refreshRoles()
         for key, w in pairs(roleChecks) do w.render() end
     end
@@ -999,9 +1139,9 @@ do
     end)
 
     for _, key in ipairs(ROLE_ORDER) do
-        local roleRow = row(ROLES[key].label, 32, 28)
+        local roleRow = row(ROLES[key].label, 34, 30)
         local swatch = new("Frame", {
-            Size = UDim2.fromOffset(12, 12), Position = UDim2.fromOffset(12, 10),
+            Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(14, 10),
             BackgroundColor3 = ROLES[key].color, BorderSizePixel = 0,
         }, roleRow)
         new("UICorner", { CornerRadius = UDim.new(1, 0) }, swatch)
@@ -1026,12 +1166,12 @@ do
     local rT = row("Tracers (línea al jugador)")
     toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end, Theme.Good)
 
-    local rM = row("Distancia máxima", 46)
+    local rM = row("Distancia máxima", 48)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
 
     local rC = row("Objetivos", 30)
     espCounter = new("TextLabel", {
-        Text = "Activos: 0", Size = UDim2.new(0, 100, 1, 0), Position = UDim2.new(1, -12, 0, 0),
+        Text = "Activos: 0", Size = UDim2.new(0, 100, 1, 0), Position = UDim2.new(1, -14, 0, 0),
         AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
         TextSize = 12, TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Right,
     }, rC)
@@ -1043,25 +1183,11 @@ do
     flyW = toggleWidget(r, function() return Config.Fly.Enabled end, setFly)
     keybindWidget(r, function() return Config.Fly.Key end, function(k) Config.Fly.Key = k end)
 
-    local rS = row("Velocidad", 46)
+    local rS = row("Velocidad", 48)
     sliderWidget(rS, 20, 400, function() return Config.Fly.Speed end, function(v) Config.Fly.Speed = v end)
 
     caption("WASD se mueve · Espacio sube · Ctrl/Shift baja. Vehículos se reenganchan solos.")
 end
-
-section("ROB")
-do
-    local r = row("Auto-Rob (automatizar robos)")
-    robW = toggleWidget(r, function() return Config.Rob.Enabled end, setRob)
-    keybindWidget(r, function() return Config.Rob.Key end, function(k) Config.Rob.Key = k end)
-
-    local rR = row("Rango", 46)
-    sliderWidget(rR, 5, 50, function() return Config.Rob.Range end, function(v) Config.Rob.Range = v end)
-
-    caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
-    caption("⚠ Advertencia: puede causar problemas de rendimiento en ejecutores débiles.", Theme.Warn)
-end
-
 
 section("TELEPORT")
 do
@@ -1132,94 +1258,33 @@ do
     caption("Mueve tu personaje ligeramente cada 30 segundos para evitar ser expulsado por inactividad.")
 end
 
+section("ROB")
+do
+    local r = row("Auto-Rob (automatizar robos)")
+    robW = toggleWidget(r, function() return Config.Rob.Enabled end, setRob)
+    keybindWidget(r, function() return Config.Rob.Key end, function(k) Config.Rob.Key = k end)
+
+    local rR = row("Rango", 48)
+    sliderWidget(rR, 5, 50, function() return Config.Rob.Range end, function(v) Config.Rob.Range = v end)
+
+    caption("Activa y acerca al objetivo (banco, tienda, caja, etc.) para robar automáticamente.")
+    caption("⚠ Advertencia: puede causar problemas de rendimiento en ejecutores débiles.", Theme.Warn)
+end
+
 section("SISTEMA")
 do
     local r = row("Reconstruir ESP")
     local b = new("TextButton", {
-        Text = "↻", Size = UDim2.fromOffset(28, 22), Position = UDim2.new(1, -12, 0.5, 0),
+        Text = "↻", Size = UDim2.fromOffset(30, 24), Position = UDim2.new(1, -14, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.Panel, TextColor3 = Theme.Accent,
         Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
     }, r)
-    new("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+    new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
     bind(b.MouseButton1Click, function()
         clearAllESP()
         pcall(reconcileESP)
     end)
 end
-
-
-task.spawn(function()
-    while Screen.Parent do
-        task.wait(30)
-        if Config.AntiAFK.Enabled then
-            pcall(function()
-                local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-                if hum then
-                    hum.Jump = true
-                    task.wait(0.5)
-                    hum.Jump = false
-                end
-            end)
-            afkTick = afkTick + 1
-        end
-    end
-end)
-
---// ============ AUTO-ROB (EFICIENTE) ============
-local robCache = {}
-local robCacheTime = 0
-
-local function refreshRobCache()
-    robCache = {}
-    robCacheTime = tick()
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
-            local parent = obj.Parent
-            if parent and parent:IsA("BasePart") then
-                robCache[#robCache + 1] = obj
-            end
-        end
-    end
-end
-
-task.spawn(function()
-    while Screen.Parent do
-        task.wait(5)
-        pcall(refreshRobCache)
-    end
-end)
-
-local function autoRobStep()
-    if not Config.Rob.Enabled then return end
-    local char = LP.Character
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-
-    local range = Config.Rob.Range
-
-    for _, obj in ipairs(robCache) do
-        if obj and obj.Parent then
-            local dist = (hrp.Position - obj.Parent.Position).Magnitude
-            if dist <= range then
-                pcall(function()
-                    if obj:IsA("ProximityPrompt") then
-                        fireproximityprompt(obj)
-                    elseif obj:IsA("ClickDetector") then
-                        clickdetector(obj)
-                    end
-                end)
-            end
-        end
-    end
-end
-
-task.spawn(function()
-    while Screen.Parent do
-        task.wait(0.8)
-        pcall(autoRobStep)
-    end
-end)
 
 --// ============ INPUT ============
 bind(UIS.InputBegan, function(input, gpe)
@@ -1255,7 +1320,6 @@ bind(UIS.InputBegan, function(input, gpe)
     if Config.ESP.Key and k == Config.ESP.Key then setESP(not Config.ESP.Enabled) return end
     if Config.Fly.Key and k == Config.Fly.Key then setFly(not Config.Fly.Enabled) return end
     if Config.Rob.Key and k == Config.Rob.Key then setRob(not Config.Rob.Enabled) return end
-
 end)
 
 bind(UIS.InputEnded, function(input)
@@ -1265,6 +1329,24 @@ bind(UIS.InputEnded, function(input)
 end)
 
 bind(HideBtn.MouseButton1Click, function() Main.Visible = false end)
+
+--// ============ ANTI-AFK LOOP ============
+task.spawn(function()
+    while Screen.Parent do
+        task.wait(30)
+        if Config.AntiAFK.Enabled then
+            pcall(function()
+                local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.Jump = true
+                    task.wait(0.5)
+                    hum.Jump = false
+                end
+            end)
+            afkTick = afkTick + 1
+        end
+    end
+end)
 
 --// ============ UNLOAD ============
 local function Unload()
@@ -1284,7 +1366,6 @@ task.spawn(function()
         if espW then espW.render(Config.ESP.Enabled) end
         if flyW then flyW.render(Config.Fly.Enabled) end
         if robW then robW.render(Config.Rob.Enabled) end
-
         if afkW then afkW.render(Config.AntiAFK.Enabled) end
         if aimSeg then aimSeg.render() end
     end
