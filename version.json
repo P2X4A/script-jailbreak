@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0",
+  "version": "2.0.0",
   "url": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
   "loader": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua",
-  "notes": "v2.1.0 - nueva función velocidad del jugador (WalkSpeed), UI minimalista con colores llamativos, criminal en rojo (ESP), checkboxes con colores de rol, versión del HUB mostrada arriba, eliminada caja ESP (queda solo Highlight), fly corregido (W adelante sin retroceso). Mismo enlace RAW."
+  "notes": "v2.0.0 - error de compilación en toggleWidget corregido (literal \\n reemplazado por salto de línea real). Colores ESP corregidos (Criminal = rojo, Policía = azul, Prisionero = naranja), checkboxes con colores de rol (verde), versión del HUB mostrada arriba, UI minimalista. Mismo enlace RAW."
 }

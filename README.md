@@ -1,7 +1,7 @@
 # script-jailbreak
 
 > **Estado:** activo. Repositorio de scripts LUA para **Jailbreak** (Roblox).  
-> **Script incluido:** `TiendasAraScript.lua` (**v2.1.0**) — hub con menú GUI, aimbot, ESP multirol, fly y velocidad del jugador.  
+> **Script incluido:** `TiendasAraScript.lua` (**v2.0.0**) — hub con menú GUI, aimbot, ESP multirol y fly.  
 > **Enlace RAW estable:** `https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua`
 
 [![Lua](https://img.shields.io/badge/Lua-5.4-blue?logo=lua&logoColor=white)](https://www.lua.org/)
@@ -19,8 +19,8 @@ El script principal (`TiendasAraScript.lua`) es un `LocalScript` con una interfa
 
 | Versión | Estado | Descripción |
 |---------|--------|-------------|
-| **v2.1.0** | **Actual** | Aimbot, ESP multirol, fly, **velocidad del jugador (WalkSpeed)**, UI minimalista con colores llamativos, checkboxes con colores de rol. |
-| v2.0.0 | Estable | Aimbot, ESP multirol (Prisionero/Criminal/Policía), fly a pie y vehículo, GUI rojo/naranja, distancia ESP en metros. |
+| **v2.0.0** | **Actual** | Aimbot, ESP multirol (Prisionero/Criminal/Policía), fly a pie y vehículo, UI minimalista con colores llamativos, checkboxes con colores de rol, colores ESP corregidos (Criminal = rojo, Policía = azul, Prisionero = naranja), versión del HUB mostrada arriba, error de compilación en toggleWidget corregido. |
+| v2.1.0 | Archivado | Aimbot, ESP multirol, fly, velocidad del jugador (WalkSpeed). Versión intermedia no publicada en main. |
 | v5.1.1 | Archivada | Compatibilidad ejecutores Lua 5.4 (eliminó sintaxis Luau), noclip, GUI pulida. |
 | v5.1.0 | Archivada | Noclip, GUI pulida, aimbot con línea de visión, ESP por eventos, fly sin recrear constraints. |
 | v5.0.0 | Archivada | Reescritura completa: aim por `BindToRenderStep`, suavizado normalizado, raycast de línea de visión. |
@@ -37,7 +37,6 @@ El script principal (`TiendasAraScript.lua`) es un `LocalScript` con una interfa
 | **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Prioriza cabeza. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de cámara independiente de los FPS. |
 | **ESP** | Resalta jugadores a través de paredes con `Highlight`: nombre, distancia en metros, rol, barra de vida y tracers opcionales. Filtrado por roles con colores (Prisionero = naranja, Criminal = rojo, Policía = azul). |
 | **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Sin retroceso, reenganche automático al entrar/salir de vehículos. |
-| **Velocidad** | Cambia el `WalkSpeed` del jugador local (valor configurable de 16 a 200). Ideal para moverse más rápido a pie. |
 | **GUI** | Menú propio minimalista con tema oscuro, colores llamativos (rosa neón, naranja vivo, verde neón, rojo vivo), toggles animados, sliders, binds rebindables, contadores de objetivos, minimizar y cierre. |
 | **Compatibilidad** | Lua 5.4. Sintaxis estándar (sin `+=`, `math.clamp` ni `table.clear`). |
 
@@ -57,7 +56,6 @@ El script principal (`TiendasAraScript.lua`) es un `LocalScript` con una interfa
 | Aimbot (alternar) | `Z` | Mantén clic derecho para apuntar |
 | ESP (alternar) | `X` | Activa/desactiva resaltado de jugadores |
 | Fly (alternar) | `V` | Vuela a pie o en vehículo |
-| Velocidad (alternar) | `B` | Activa/desactiva WalkSpeed personalizada |
 | Borrar un bind | Clic derecho sobre el bind | En el menú, sobre cualquier tecla asignada |
 
 Todos los binds son rebindables desde el menú.
@@ -101,7 +99,7 @@ script-jailbreak/
 ├── README.md               # Este archivo
 ├── .gitignore              # Ignorados de Git para proyectos LUA
 ├── AGENTS.md               # Reglas para agentes de IA
-├── TiendasAraScript.lua    # Script principal (v2.1.0)
+├── TiendasAraScript.lua    # Script principal (v2.0.0)
 ├── loader.lua              # Cargador para loadstring (Solara / Xeno)
 └── version.json            # Metadata de versión para el cargador
 ```
