@@ -91,10 +91,10 @@ local Theme = {
 }
 
 --// ============ ROLES (Colores ESP) ============
--- Policía = Azul, Prisionero = Naranja, Criminal = Verde
+-- Policía = Azul, Prisionero = Naranja, Criminal = Rojo
 local ROLES = {
     Prisoner = { label = "Prisionero", color = Color3.fromRGB(255, 165, 0),  match = { "prison" } },
-    Criminal = { label = "Criminal",   color = Color3.fromRGB(50, 255, 50),   match = { "crim" } },
+    Criminal = { label = "Criminal",   color = Color3.fromRGB(255, 40, 60),   match = { "crim" } },
     Police   = { label = "Policia",    color = Color3.fromRGB(70, 155, 255),  match = { "police", "cop" } },
 }
 local ROLE_ORDER = { "Prisoner", "Criminal", "Police" }
@@ -159,25 +159,12 @@ new("TextLabel", {
     TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
 
--- Versión arriba a la derecha del título
+-- Versión
 new("TextLabel", {
-    Text = VERSION, Size = UDim2.new(0, 60, 0, 18), Position = UDim2.new(1, -70, 0, 8),
+    Text = VERSION, Size = UDim2.new(0, 50, 0, 18), Position = UDim2.fromOffset(16, 30),
     BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13,
-    TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Right,
+    TextColor3 = Theme.Accent2, TextXAlignment = Enum.TextXAlignment.Left,
 }, Header)
-
-new("TextLabel", {
-    Text = "Jailbreak · ESP multirol · Fly", Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(16, 30),
-    BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 11,
-    TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
-}, Header)
-
-new("TextLabel", {
-    Text = "Policia = Azul · Prisionero = Naranja · Criminal = Verde", Size = UDim2.new(1, -120, 0, 12),
-    Position = UDim2.fromOffset(16, 46), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
-    TextSize = 10, TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
-}, Header)
-
 local HideBtn = new("TextButton", {
     Text = "—", Size = UDim2.fromOffset(28, 26), Position = UDim2.new(1, -38, 0, 19),
     BackgroundColor3 = Theme.Row, TextColor3 = Theme.Text, Font = Enum.Font.GothamBold,
@@ -973,16 +960,16 @@ do
     caption("Marca los roles que quieras ver (uno, varios o los tres).")
 
     local rN = row("Mostrar nombre")
-    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end)
+    toggleWidget(rN, function() return Config.ESP.Names end, function(v) Config.ESP.Names = v end, Theme.Good)
 
     local rD = row("Mostrar distancia")
-    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end)
+    toggleWidget(rD, function() return Config.ESP.Dist end, function(v) Config.ESP.Dist = v end, Theme.Good)
 
     local rH = row("Barra de vida")
-    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end)
+    toggleWidget(rH, function() return Config.ESP.Health end, function(v) Config.ESP.Health = v end, Theme.Good)
 
     local rT = row("Tracers (línea al jugador)")
-    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end)
+    toggleWidget(rT, function() return Config.ESP.Tracers end, function(v) Config.ESP.Tracers = v end, Theme.Good)
 
     local rM = row("Distancia máxima", 46)
     sliderWidget(rM, 50, 3000, function() return Config.ESP.MaxDist end, function(v) Config.ESP.MaxDist = v end)
