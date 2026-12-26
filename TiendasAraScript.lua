@@ -818,26 +818,20 @@ local function flyStep()
 
     -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
     local camCF = cam.CFrame
-    local look = camCF.LookVector
-    local right = camCF.RightVector
-    -- Ignorar componente Y para movimiento horizontal (evita subir/bajar al mirar arriba/abajo)
-    look = Vector3.new(look.X, 0, look.Z)
-    right = Vector3.new(right.X, 0, right.Z)
+    local move = ZERO3()
+    if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - camCF.LookVector end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + camCF.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - camCF.RightVector end
+    if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
+    if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
+        move = move - Vector3.new(0, 1, 0)
+    end
 
-    -- Movimiento horizontal (WASD en plano XZ)
-    local horizontal = ZERO3()
-    if UIS:IsKeyDown(Enum.KeyCode.W) then horizontal = horizontal + look end
-    if UIS:IsKeyDown(Enum.KeyCode.S) then horizontal = horizontal - look end
-    if UIS:IsKeyDown(Enum.KeyCode.D) then horizontal = horizontal + right end
-    if UIS:IsKeyDown(Enum.KeyCode.A) then horizontal = horizontal - right end
-    if horizontal.Magnitude > 0 then horizontal = horizontal.Unit end
+    local mag = move.Magnitude
+    if mag > 0 then move = move / mag end
 
-    -- Movimiento vertical independiente (Space sube, Ctrl/Shift baja)
-    local vertical = 0
-    if UIS:IsKeyDown(Enum.KeyCode.Space) then vertical += 1 end
-    if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.LeftShift) then vertical -= 1 end
-
-    fly.bv.Velocity = horizontal * Config.Fly.Speed + Vector3.new(0, vertical * Config.Fly.Speed, 0)
+    fly.bv.Velocity = move * Config.Fly.Speed
 
     -- BodyGyro: solo rotación en Y (giro horizontal), no forzar orientación completa
     -- Esto evita que el personaje se devuelva para atrás al girar la cámara
