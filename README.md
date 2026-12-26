@@ -1,10 +1,9 @@
 # script-jailbreak
 
 > **Estado:** activo. Repositorio de scripts LUA para **Jailbreak** (Roblox).  
-> **Script incluido:** `TiendasAraScript.lua` (**v2.0.0**) — hub con menú GUI, aimbot, ESP multirol y fly.  
-> **Enlace RAW estable:** `https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua`
+> **Script incluido:** `TiendasAraScript.lua` (v5.1.1) — hub con menú GUI, aimbot, ESP multirol, fly, noclip y persistencia en disco. Compatible con ejecutores Lua 5.4.
 
-[![Lua](https://img.shields.io/badge/Lua-5.4-blue?logo=lua&logoColor=white)](https://www.lua.org/)
+[![Lua](https://img.shields.io/badge/Lua-5.x-blue?logo=lua&logoColor=white)](https://www.lua.org/)
 [![Roblox](https://img.shields.io/badge/Roblox-Jailbreak-red?logo=roblox&logoColor=white)](https://www.roblox.com/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1-ff69b4.svg)](CODE_OF_CONDUCT.md)
@@ -13,40 +12,18 @@
 
 Repositorio dedicado a scripts LUA relacionados con **Jailbreak**. Punto de partida para el desarrollo, documentación y colaboración abierta bajo la licencia **GPL-3.0-or-later**.
 
-El script principal (`TiendasAraScript.lua`) es un `LocalScript` con una interfaz gráfica propia, moderna y minimalista, que permite activar/desactivar distintas funciones mediante binds de teclado y un menú desplegable con toggles, sliders y binds rebindables.
-
-## Historial de versiones
-
-| Versión | Estado | Descripción |
-|---------|--------|-------------|
-| **v2.0.0** | **Actual** | Aimbot, ESP multirol (Prisionero/Criminal/Policía), fly a pie y vehículo, UI minimalista con colores llamativos, checkboxes con colores de rol, colores ESP corregidos (Criminal = rojo, Policía = azul, Prisionero = naranja), versión del HUB mostrada arriba, error de compilación en toggleWidget corregido. |
-| v2.1.0 | Archivado | Aimbot, ESP multirol, fly, velocidad del jugador (WalkSpeed). Versión intermedia no publicada en main. |
-| v5.1.1 | Archivada | Compatibilidad ejecutores Lua 5.4 (eliminó sintaxis Luau), noclip, GUI pulida. |
-| v5.1.0 | Archivada | Noclip, GUI pulida, aimbot con línea de visión, ESP por eventos, fly sin recrear constraints. |
-| v5.0.0 | Archivada | Reescritura completa: aim por `BindToRenderStep`, suavizado normalizado, raycast de línea de visión. |
-| v4.0.0 | Archivada | Aimbot, ESP multirol, fly. Versión funcional estable. |
-| v2 | Archivada | Versión original: aimbot (clic derecho), ESP multirol, fly (pie/vehículo). |
-| v1 | Archivada | Primera versión del hub. |
-
-> **Nota:** El nombre del archivo (`TiendasAraScript.lua`) y el enlace RAW nunca cambian entre versiones, por lo que cualquier loadstring existente sigue funcionando automáticamente al actualizar.
+El script principal (`TiendasAraScript.lua`) es un ejecutor LocalScript con una interfaz gráfica propia que permite activar/desactivar distintas funciones mediante binds de teclado y un menú desplegable.
 
 ## Características del script incluido
 
 | Módulo | Descripción |
 |--------|-------------|
-| **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Prioriza cabeza. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de cámara independiente de los FPS. |
-| **ESP** | Resalta jugadores a través de paredes con `Highlight`: nombre, distancia en metros, rol, barra de vida y tracers opcionales. Filtrado por roles con colores (Prisionero = naranja, Criminal = rojo, Policía = azul). |
-| **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Sin retroceso, reenganche automático al entrar/salir de vehículos. |
-| **GUI** | Menú propio minimalista con tema oscuro, colores llamativos (rosa neón, naranja vivo, verde neón, rojo vivo), toggles animados, sliders, binds rebindables, contadores de objetivos, minimizar y cierre. |
-| **Compatibilidad** | Lua 5.4. Sintaxis estándar (sin `+=`, `math.clamp` ni `table.clear`). |
-
-## Colores del ESP por rol
-
-| Rol | Color | Uso |
-|-----|-------|-----|
-| Prisionero | Naranja (`#FF8C00`) | Resaltado y checkbox |
-| Criminal | Rojo (`#FF283C`) | Resaltado y checkbox |
-| Policía | Azul (`#3C8CFF`) | Resaltado y checkbox |
+| **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de movimiento de cámara independiente de los FPS. |
+| **ESP** | Resalta jugadores a través de paredes con `Highlight` y `BillboardGui`: nombre, distancia, barra de vida y máximo de distancia. Filtrado por roles (Prisionero, Criminal, Policía). |
+| **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Corrige retroceso y evita quedarse atrapado. |
+| **Noclip** | Desactiva colisiones del personaje local para atravesar paredes y objetos. |
+| **GUI** | Menú propio con tema oscuro, pestañas animadas, toggles, sliders, binds rebindables, notificaciones, minimizar, cierre con Escape y controles táctiles para móvil. |
+| **Persistencia** | Configuración guardada automáticamente en disco (`AraHub/config.json`) y restaurada al cargar. |
 
 ## Controles por defecto
 
@@ -56,28 +33,22 @@ El script principal (`TiendasAraScript.lua`) es un `LocalScript` con una interfa
 | Aimbot (alternar) | `Z` | Mantén clic derecho para apuntar |
 | ESP (alternar) | `X` | Activa/desactiva resaltado de jugadores |
 | Fly (alternar) | `V` | Vuela a pie o en vehículo |
+| Noclip (alternar) | `N` | Atraviesa paredes (solo tu personaje) |
 | Borrar un bind | Clic derecho sobre el bind | En el menú, sobre cualquier tecla asignada |
 
 Todos los binds son rebindables desde el menú.
 
 ## Requisitos
 
-- Un ejecutor de scripts compatible con Roblox (que soporte `getgenv`, `gethui`, `sethiddenproperty`, `loadstring`, etc.).
+- Un ejecutor de scripts compatible con Roblox (que soporte `getgenv`, `Drawing`, `gethui`, `sethiddenproperty`, etc.).
 - El juego **Jailbreak** de Roblox.
 
 ## Uso
 
-### Opción A: Loadstring (enlace RAW — recomendado)
-
-En cualquier ejecutor (Xeno, Solara, etc.), pega:
-
-```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua", true))()
-```
-
-El loader intenta primero `raw.githubusercontent.com` (fresco, sin caché) y usa `cdn.jsdelivr.net` como respaldo.
-
-### Opción B: Clonar el repositorio
+1. Abre el ejecutor de scripts.
+2. Carga el archivo [`TiendasAraScript.lua`](TiendasAraScript.lua).
+3. Ejecútalo mientras estés en una partida de Jailbreak.
+4. Presiona `RightShift` para abrir el menú y activar las funciones deseadas.
 
 ```bash
 # Clona el repositorio
@@ -88,8 +59,6 @@ cd script-jailbreak
 ls *.lua
 ```
 
-Luego carga `TiendasAraScript.lua` en tu ejecutor.
-
 ## Estructura del repositorio
 
 ```
@@ -99,9 +68,12 @@ script-jailbreak/
 ├── README.md               # Este archivo
 ├── .gitignore              # Ignorados de Git para proyectos LUA
 ├── AGENTS.md               # Reglas para agentes de IA
-├── TiendasAraScript.lua    # Script principal (v2.0.0)
+├── TiendasAraScript.lua    # Script principal (v5.1.1)
 ├── loader.lua              # Cargador para loadstring (Solara / Xeno)
-└── version.json            # Metadata de versión para el cargador
+├── version.json            # Metadata de versión para el cargador
+├── src/                    # Scripts adicionales (por crear)
+├── docs/                   # Documentación adicional (por crear)
+└── tests/                  # Pruebas de los scripts (por crear)
 ```
 
 ## Flujo de trabajo con Git (rama protegida)
