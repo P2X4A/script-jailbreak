@@ -899,8 +899,6 @@ local function setFly(v)
     if v then startFly() else stopFly() end
 end
 
-end
-
 local function setAntiAFK(v)
     Config.AntiAFK.Enabled = v
 end
