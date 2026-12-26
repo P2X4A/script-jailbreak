@@ -908,11 +908,30 @@ local function teleportTo(pos)
     local char = LP.Character
     if not char then return end
     local hrp = char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        pcall(function()
-            hrp.CFrame = CFrame.new(pos)
-        end)
-    end
+    if not hrp then return end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    -- Resetear velocidad y estado para evitar que el servidor revierta el teleporte
+    pcall(function()
+        if hum then hum.PlatformStand = true end
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end)
+
+    task.wait(0.05)
+
+    -- Usar PivotTo (método moderno de Roblox) para teleportar
+    pcall(function()
+        char:PivotTo(CFrame.new(pos))
+    end)
+
+    task.wait(0.05)
+
+    -- Restaurar estado del personaje
+    pcall(function()
+        if hum then hum.PlatformStand = false end
+    end)
 end
 
 local aimW, espW, flyW, tpW, afkW
