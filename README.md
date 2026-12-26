@@ -107,7 +107,7 @@ El uso de scripts que modifican el comportamiento de juegos en línea puede infr
 
 ## Autores
 
-- **Sergio Parra Rivera** (`P2X4A`) - Trabajo inicial - [P2X4A](https://github.com/P2X4A)
+- **P2X4A** - Trabajo inicial - [P2X4A](https://github.com/P2X4A)
 
 ---
 
