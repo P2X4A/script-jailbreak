@@ -753,10 +753,18 @@ local fly = {
 }
 
 local function flyDetach()
-    if fly.bv then pcall(function() fly.bv:Destroy() end) fly.bv = nil end
-    if fly.bg then pcall(function() fly.bg:Destroy() end) fly.bg = nil end
     fly.target = nil
     fly.isVehicle = false
+
+    -- Restaurar collisiones del personaje al desactivar fly
+    local char = LP.Character
+    if char then
+        for _, partObj in ipairs(char:GetDescendants()) do
+            if partObj:IsA("BasePart") then
+                partObj.CanCollide = true
+            end
+        end
+    end
 end
 
 local function flyTarget()
@@ -779,22 +787,6 @@ local function flyAttach(part, isVehicle)
     fly.target = part
     fly.isVehicle = isVehicle
 
-    local bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    bv.P = 15000
-    bv.Velocity = ZERO3()
-    bv.Parent = part
-
-    local bg = Instance.new("BodyGyro")
-    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 15000
-    bg.D = 300
-    local _, yRot, _ = part.CFrame:ToEulerAnglesYXZ()
-    bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
-    bg.Parent = part
-
-    fly.bv, fly.bg = bv, bg
-
     local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
     if hum then hum.PlatformStand = not isVehicle end
 end
@@ -809,14 +801,16 @@ local function flyStep()
     local part, isVehicle = flyTarget()
     if not part then return end
     if part ~= fly.target then flyAttach(part, isVehicle) end
-    if not fly.bv or not fly.bg then return end
 
     local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
     if hum and not isVehicle and not hum.PlatformStand then
         hum.PlatformStand = true
     end
 
-    -- Usar LookVector de la cámara para movimiento intuitivo (W = adelante)
+    -- Usar CFrame para mover el personaje directamente (evita detección del servidor)
     local camCF = cam.CFrame
     local move = ZERO3()
     if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
@@ -831,12 +825,16 @@ local function flyStep()
     local mag = move.Magnitude
     if mag > 0 then move = move / mag end
 
-    fly.bv.Velocity = move * Config.Fly.Speed
+    -- Aplicar movimiento por CFrame (más suave y menos detectable que BodyVelocity)
+    local newPos = hrp.Position + move * Config.Fly.Speed * 0.05
+    hrp.CFrame = CFrame.new(newPos) * CFrame.Angles(0, camCF:ToEulerAnglesYXZ(), 0)
 
-    -- BodyGyro: solo rotación en Y (giro horizontal), no forzar orientación completa
-    -- Esto evita que el personaje se devuelva para atrás al girar la cámara
-    local _, yRot, _ = camCF:ToEulerAnglesYXZ()
-    fly.bg.CFrame = CFrame.fromEulerAnglesYXZ(0, yRot, 0)
+    -- Desactivar collisiones del personaje para evitar que el servidor revierta el movimiento
+    for _, partObj in ipairs(char:GetDescendants()) do
+        if partObj:IsA("BasePart") then
+            partObj.CanCollide = false
+        end
+    end
 end
 
 local function stopFly()
