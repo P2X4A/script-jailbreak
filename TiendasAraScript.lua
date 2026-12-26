@@ -32,6 +32,7 @@ local LP            = Players.LocalPlayer
 local V2, V3   = Vector2.new, Vector3.new
 local CF       = CFrame.new
 local OF       = UDim2.fromOffset
+local UD2      = UDim2.new
 local TWEEN    = TweenInfo.new
 local INST     = Instance.new
 local ROUND    = function(v) return math.floor(v + 0.5) end
