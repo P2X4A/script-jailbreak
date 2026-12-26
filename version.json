@@ -1,6 +1,6 @@
 {
-  "version": "5.0.0",
-  "url": "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/TiendasAraScript.lua",
-  "loader": "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/loader.lua",
-  "notes": "v5.0.0 - reescritura completa: aim con linea de vision y suavizado por dt, ESP por eventos, vuelo con constraints modernos, UI con pestanas, persistencia y controles tactiles."
+  "version": "5.1.0",
+  "url": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/TiendasAraScript.lua",
+  "loader": "https://raw.githubusercontent.com/P2X4A/script-jailbreak/main/loader.lua",
+  "notes": "v5.1.0 - correcciones: reasignación de teclas, fly sin recrear constraints cada frame, restablecer funcional, segmento de equipos fijo, FOV ajustado por gui inset, noclip agregado, limpieza de conexiones de jugadores, UI más pulida y animaciones mejoradas."
 }

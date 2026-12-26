@@ -1,24 +1,32 @@
 --[[ ==========================================================================
-     Tiendas Ara HUB  ·  v5.0.0  ·  Jailbreak (cliente)
-     Reescritura completa.
-       · Aim: BindToRenderStep (Camera+1), suavizado normalizado por dt,
-              raycast de linea de vision, fijado de objetivo, cabeza/torso.
-       · ESP: dirigido por eventos (Team / CharacterAdded / Died) en lugar de
-              sondeo constante, con barrido de seguridad lento.
-       · Fly: LinearVelocity + AlignOrientation, estado Physics, soporte de
-              vehiculos sin pisar su chasis.
-       · UI: pestanas, animaciones, persistencia en disco, controles tactiles,
-              notificaciones, minimizar, cierre con Escape y boton de descarga.
+     Tiendas Ara HUB  ·  v5.1.0  ·  Jailbreak (cliente)
+     Reescritura completa y pulida.
+        · Aim: BindToRenderStep, suavizado por dt, raycast línea de visión,
+               fijado de objetivo, cabeza/torso, FOV circular.
+        · ESP: dirigido por eventos + barrido lento, Highlight + BillboardGui,
+               nombre, distancia, vida, filtro por roles.
+        · Fly: LinearVelocity + AlignOrientation, física suave, vehículos.
+        · Noclip: colisiones desactivadas del personaje local.
+        · UI: pestañas, animaciones, persistencia en disco, notificaciones,
+               minimizar, cierre con Escape, controles táctiles, tema oscuro.
+     Repositorio: https://github.com/P2X4A/script-jailbreak
      ========================================================================== ]]
 
-if getgenv().AraHub then pcall(function() getgenv().AraHub.Unload() end) end
+if getgenv then
+    local prev = getgenv().AraHub
+    if type(prev) == "table" and type(prev.Unload) == "function" then
+        pcall(prev.Unload)
+    end
+end
 
+-------------------------------------------------------------- SERVICIOS ------
 local Players       = game:GetService("Players")
 local RunService    = game:GetService("RunService")
 local UIS           = game:GetService("UserInputService")
 local TweenService  = game:GetService("TweenService")
 local HttpService   = game:GetService("HttpService")
 local Workspace     = game:GetService("Workspace")
+local GuiService    = game:GetService("GuiService")
 local LP            = Players.LocalPlayer
 
 local V2, V3   = Vector2.new, Vector3.new
@@ -27,19 +35,45 @@ local OF       = UDim2.fromOffset
 local TWEEN    = TweenInfo.new
 local INST     = Instance.new
 local ROUND    = function(v) return math.floor(v + 0.5) end
+local CLAMP    = function(v, lo, hi) return math.min(math.max(v, lo), hi) end
 
 local Conn = {}
 local function bind(sig, fn)
-    local c = sig:Connect(fn); Conn[#Conn + 1] = c; return c
+    local c = sig:Connect(fn)
+    Conn[#Conn + 1] = c
+    return c
 end
 local function unbindAll()
-    for _, c in ipairs(Conn) do pcall(function() c:Disconnect() end) end
+    for _, c in ipairs(Conn) do
+        pcall(function() c:Disconnect() end)
+    end
     table.clear(Conn)
 end
 
+local PlayerConns = {}
+local function bindPlayer(plr, sig, fn)
+    local c = sig:Connect(fn)
+    PlayerConns[plr] = PlayerConns[plr] or {}
+    table.insert(PlayerConns[plr], c)
+    return c
+end
+local function clearPlayerConns(plr)
+    if PlayerConns[plr] then
+        for _, c in ipairs(PlayerConns[plr]) do
+            pcall(function() c:Disconnect() end)
+        end
+        PlayerConns[plr] = nil
+    end
+end
+
 local function getCam() return Workspace.CurrentCamera end
+local function getGuiInset()
+    local ok, inset = pcall(function() return GuiService:GetGuiInset() end)
+    return ok and inset or V2(0, 0)
+end
+
 local function charOf(plr)
-    local c = plr.Character
+    local c = plr and plr.Character
     if not c then return end
     local h = c:FindFirstChildOfClass("Humanoid")
     local r = c:FindFirstChild("HumanoidRootPart")
@@ -51,7 +85,7 @@ local function isAlive(plr)
     return h ~= nil and h.Health > 0
 end
 
------------------------------------------------------------------- CONFIG ----
+------------------------------------------------------------- CONFIGURACIÓN --
 local DIR, FILE = "AraHub", "AraHub/config.json"
 
 local DEFAULTS = {
@@ -66,30 +100,42 @@ local DEFAULTS = {
         Roles = { Prisoner = true, Criminal = true, Police = true },
     },
     Fly = { Enabled = false, Key = "V", Speed = 110 },
+    Noclip = { Enabled = false, Key = "N" },
     UI = { Minimized = false, Tab = 1 },
 }
 
 local function deepCopy(t)
     local o = {}
-    for k, v in pairs(t) do o[k] = type(v) == "table" and deepCopy(v) or v end
+    for k, v in pairs(t) do
+        o[k] = type(v) == "table" and deepCopy(v) or v
+    end
     return o
 end
 
 local Config = deepCopy(DEFAULTS)
 
 local function loadConfig()
-    if not (writefile and isfile and isfolder and makefolder) then return end
+    if not (writefile and isfile and isfolder and makefolder and readfile) then return end
     pcall(function()
-        if not isfolder(DIR) then makefolder(DIR) end
         if not isfile(FILE) then return end
-        local data = HttpService:JSONDecode(readfile(FILE))
+        local raw = readfile(FILE)
+        if type(raw) ~= "string" or #raw == 0 then return end
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not ok or type(data) ~= "table" then return end
         for k, v in pairs(data) do
             if type(v) == "table" and type(Config[k]) == "table" then
                 for k2, v2 in pairs(v) do
-                    if Config[k][k2] ~= nil then Config[k][k2] = v2 end
+                    if Config[k][k2] ~= nil then
+                        local dv = DEFAULTS[k][k2]
+                        if type(v2) == type(dv) or dv == nil then
+                            Config[k][k2] = v2
+                        end
+                    end
                 end
             elseif Config[k] ~= nil then
-                Config[k] = v
+                local dv = DEFAULTS[k]
+                if type(dv) == "table" then continue end
+                if type(v) == type(dv) then Config[k] = v end
             end
         end
     end)
@@ -115,7 +161,7 @@ local function keyName(k) return k and k.Name or "—" end
 
 loadConfig()
 
-------------------------------------------------------------------- TEMA ----
+----------------------------------------------------------------- TEMA -------
 local Theme = {
     Bg        = Color3.fromRGB(14, 15, 20),
     Bg2       = Color3.fromRGB(20, 22, 30),
@@ -145,7 +191,7 @@ local ROLE_COLOR = {
 local ROLE_LABEL = { Prisoner = "Preso", Criminal = "Criminal", Police = "Policía" }
 
 local function roleOf(plr)
-    local t = plr.Team
+    local t = plr and plr.Team
     if not t then return end
     local n = string.lower(t.Name)
     for _, role in ipairs(ROLE_ORDER) do
@@ -154,21 +200,9 @@ local function roleOf(plr)
         end
     end
 end
-
 local function roleColor(role) return ROLE_COLOR[role] or Theme.Dim end
 
-local function passesESP(plr)
-    local r = roleOf(plr)
-    if not r then return true end          -- equipo desconocido: se muestra igual
-    return Config.ESP.Roles[r] == true
-end
-
-local function passesAim(plr)
-    if Config.Aim.Role == "Todos" then return true end
-    return roleOf(plr) == Config.Aim.Role
-end
-
----------------------------------------------------------- ENDURECER CHAR ----
+---------------------------------------------------------- ENDURECER PERSONAJE --
 local function hardenCharacter(char)
     local hum = char:WaitForChild("Humanoid", 8)
     if not hum then return end
@@ -178,18 +212,23 @@ local function hardenCharacter(char)
     end
 end
 
---------------------------------------------------------------- GUI BASE ----
+----------------------------------------------------------- GUI BASE ----------
 local function new(class, props, parent)
     local i = INST(class)
-    for k, v in pairs(props or {}) do i[k] = v end
-    i.Parent = parent
+    for k, v in pairs(props or {}) do
+        local ok, err = pcall(function() i[k] = v end)
+        if not ok then warn("[Ara] Prop inválida " .. tostring(k) .. ": " .. tostring(err)) end
+    end
+    if parent then i.Parent = parent end
     return i
 end
 local function corner(p, r) return new("UICorner", { CornerRadius = UDim.new(0, r) }, p) end
 local function stroke(p, c, t, th)
-    return new("UIStroke", { Color = c, Transparency = t or 0.4, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
+    return new("UIStroke", { Color = c, Transparency = t or 0.4, Thickness = th or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
 end
-local function pad(p, n) return new("UIPadding", { PaddingLeft = UDim.new(0, n), PaddingRight = UDim.new(0, n), PaddingTop = UDim.new(0, n), PaddingBottom = UDim.new(0, n) }, p) end
+local function pad(p, n) return new("UIPadding", { PaddingLeft = UDim.new(0, n), PaddingRight = UDim.new(0, n),
+    PaddingTop = UDim.new(0, n), PaddingBottom = UDim.new(0, n) }, p) end
 
 local Screen = new("ScreenGui", {
     Name = "AraHub", ResetOnSpawn = false, IgnoreGuiInset = true,
@@ -199,10 +238,11 @@ local Screen = new("ScreenGui", {
 ------------------------------------------------------------ NOTIFICACIONES --
 local Toasts = new("Frame", {
     AnchorPoint = V2(1, 1), Position = UD2(1, -14, 1, -14),
-    Size = OF(280, 0), AutomaticSize = Enum.AutomaticSize.Y,
-    BackgroundTransparency = 1, ZIndex = 40,
+    Size = OF(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
+    BackgroundTransparency = 1, ZIndex = 50,
 }, Screen)
-new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Bottom }, Toasts)
+new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8),
+    VerticalAlignment = Enum.VerticalAlignment.Bottom }, Toasts)
 
 local toastCount = 0
 local function notify(text, kind)
@@ -210,89 +250,99 @@ local function notify(text, kind)
     local col = kind == "ok" and Theme.Good or kind == "warn" and Theme.Warn or kind == "bad" and Theme.Bad or Theme.Accent
     toastCount += 1
     local card = new("Frame", {
-        Size = UD2(1, 0, 0, 34), BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 1, LayoutOrder = toastCount, ZIndex = 41,
+        Size = UD2(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundColor3 = Theme.Surface, BackgroundTransparency = 0.08,
+        LayoutOrder = toastCount, ZIndex = 51,
     }, Toasts)
-    corner(card, 9)
-    local s = stroke(card, col, 1, 1)
-    new("Frame", { Size = UD2(0, 3, 1, -14), Position = UD2(0, 8, 0, 7), BackgroundColor3 = col, ZIndex = 42 }, card)
-    local lbl = new("TextLabel", {
-        Size = UD2(1, -26, 1, 0), Position = UD2(0, 18, 0, 0), BackgroundTransparency = 1,
-        Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = Theme.Text,
-        TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Text = text, ZIndex = 42,
+    corner(card, 10)
+    stroke(card, col, 0.3, 1.5)
+    local bar = new("Frame", {
+        Size = UD2(0, 3, 1, -16), Position = UD2(0, 10, 0, 8),
+        BackgroundColor3 = col, ZIndex = 52,
     }, card)
-    TweenService:Create(card, TWEEN(0.18), { BackgroundTransparency = 0.05 }):Play()
-    TweenService:Create(s, TWEEN(0.18), { Transparency = 0.55 }):Play()
-    task.delay(2.6, function()
+    corner(bar, 2)
+    local lbl = new("TextLabel", {
+        Size = UD2(1, -34, 1, 0), Position = UD2(0, 22, 0, 0),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12,
+        TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+        Text = text, ZIndex = 52,
+    }, card)
+    card.BackgroundTransparency = 1
+    TweenService:Create(card, TWEEN(0.2), { BackgroundTransparency = 0.08 }):Play()
+    TweenService:Create(stroke(card, col, 0.3, 1.5) or card:FindFirstChildOfClass("UIStroke"), TWEEN(0.2),
+        { Transparency = 0.3 }):Play()
+    task.delay(2.8, function()
         if not card.Parent then return end
-        local t = TweenService:Create(card, TWEEN(0.22), { BackgroundTransparency = 1 })
-        TweenService:Create(s, TWEEN(0.22), { Transparency = 1 }):Play()
-        TweenService:Create(lbl, TWEEN(0.22), { TextTransparency = 1 }):Play()
+        local t = TweenService:Create(card, TWEEN(0.25), { BackgroundTransparency = 1 })
+        TweenService:Create(card:FindFirstChildOfClass("UIStroke"), TWEEN(0.25), { Transparency = 1 }):Play()
+        TweenService:Create(lbl, TWEEN(0.25), { TextTransparency = 1 }):Play()
         t:Play(); t.Completed:Wait(); card:Destroy()
     end)
 end
 
------------------------------------------------------------- PANEL PRINCIPAL -
+------------------------------------------------------------ PANEL PRINCIPAL --
 local Main = new("Frame", {
-    Name = "Main", Position = UD2(0, 46, 0, 90), Size = OF(384, 528),
+    Name = "Main", Position = UD2(0, 50, 0, 100), Size = OF(400, 560),
     BackgroundColor3 = Theme.Bg, BorderSizePixel = 0, ClipsDescendants = true,
     Visible = not Config.UI.Minimized, ZIndex = 10,
 }, Screen)
-corner(Main, 14)
-stroke(Main, Theme.Stroke, 0.25, 1)
+corner(Main, 16)
+stroke(Main, Theme.Stroke, 0.2, 1.5)
 
 local BgImage = new("ImageLabel", {
     Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1,
     Image = "rbxassetid://9968344956", ScaleType = Enum.ScaleType.Crop,
-    ImageTransparency = 0.8, ZIndex = 10,
+    ImageTransparency = 0.85, ZIndex = 10,
 }, Main)
-corner(BgImage, 14)
+corner(BgImage, 16)
 
 local Header = new("Frame", {
-    Size = UD2(1, 0, 0, 74), BackgroundColor3 = Theme.Bg2, BorderSizePixel = 0, ZIndex = 12,
+    Size = UD2(1, 0, 0, 80), BackgroundColor3 = Theme.Bg2, BorderSizePixel = 0, ZIndex = 12,
 }, Main)
-corner(Header, 14)
-new("Frame", { Size = UD2(1, 0, 0, 20), Position = UD2(0, 0, 1, -20), BackgroundColor3 = Theme.Bg2, BorderSizePixel = 0, ZIndex = 12 }, Header)
+corner(Header, 16)
+new("Frame", { Size = UD2(1, 0, 0, 24), Position = UD2(0, 0, 1, -24), BackgroundColor3 = Theme.Bg2,
+    BorderSizePixel = 0, ZIndex = 12 }, Header)
 
-local Grad = new("Frame", { Size = UD2(1, 0, 0, 2), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 13 }, Header)
-local GradG = new("UIGradient", {
+local Grad = new("Frame", { Size = UD2(1, 0, 0, 2), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+    ZIndex = 13 }, Header)
+new("UIGradient", {
     Color = ColorSequence.new(Theme.Accent, Theme.Accent2),
     Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1),
+        NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1),
     }),
 }, Grad)
 
 local Logo = new("Frame", {
-    Size = OF(30, 30), Position = UD2(0, 14, 0, 14),
+    Size = OF(34, 34), Position = UD2(0, 16, 0, 16),
     BackgroundColor3 = Theme.Accent, ZIndex = 14,
 }, Header)
-corner(Logo, 9)
+corner(Logo, 10)
 new("UIGradient", { Color = ColorSequence.new(Theme.Accent, Theme.Accent2) }, Logo)
 new("TextLabel", {
     Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack,
-    Text = "A", TextSize = 17, TextColor3 = Color3.new(1, 1, 1), ZIndex = 15,
+    Text = "A", TextSize = 18, TextColor3 = Color3.new(1, 1, 1), ZIndex = 15,
 }, Logo)
 
 new("TextLabel", {
-    Size = OF(150, 16), Position = UD2(0, 54, 0, 15), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamBold, Text = "TIENDAS ARA", TextSize = 14,
+    Size = OF(160, 18), Position = UD2(0, 60, 0, 16), BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBold, Text = "TIENDAS ARA", TextSize = 15,
     TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 }, Header)
 
 new("TextLabel", {
-    Size = OF(50, 12), Position = UD2(0, 54, 0, 33), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamMedium, Text = "Jailbreak", TextSize = 10,
+    Size = OF(120, 14), Position = UD2(0, 60, 0, 36), BackgroundTransparency = 1,
+    Font = Enum.Font.GothamMedium, Text = "Jailbreak  ·  v5.1.0", TextSize = 11,
     TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 }, Header)
 
 local VerChip = new("TextLabel", {
-    Size = OF(38, 14), Position = UD2(0, 108, 0, 16), BackgroundColor3 = Theme.Surface,
-    Font = Enum.Font.GothamBold, Text = "v5.0", TextSize = 9, TextColor3 = Theme.Accent2, ZIndex = 14,
+    Size = OF(44, 16), Position = UD2(0, 116, 0, 20), BackgroundColor3 = Theme.Surface,
+    Font = Enum.Font.GothamBold, Text = "v5.1", TextSize = 10, TextColor3 = Theme.Accent2, ZIndex = 14,
 }, Header)
-corner(VerChip, 5)
+corner(VerChip, 6)
 
 local StatusRow = new("Frame", {
-    Size = OF(140, 14), Position = UD2(0, 54, 0, 48), BackgroundTransparency = 1, ZIndex = 14,
+    Size = OF(150, 14), Position = UD2(0, 60, 0, 56), BackgroundTransparency = 1, ZIndex = 14,
 }, Header)
 local StatusDot = new("Frame", {
     Size = OF(6, 6), Position = UD2(0, 0, 0.5, -3), AnchorPoint = V2(0, 0.5),
@@ -300,38 +350,44 @@ local StatusDot = new("Frame", {
 }, StatusRow)
 corner(StatusDot, 3)
 local StatusLbl = new("TextLabel", {
-    Size = OF(130, 12), Position = UD2(0, 11, 0, 0), BackgroundTransparency = 1,
+    Size = OF(138, 12), Position = UD2(0, 11, 0, 0), BackgroundTransparency = 1,
     Font = Enum.Font.GothamMedium, Text = "listo", TextSize = 10,
     TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15,
 }, StatusRow)
 
 local function headerBtn(txt, x, color)
     local b = new("TextButton", {
-        Size = OF(22, 22), Position = UD2(1, x, 0, 16), BackgroundColor3 = Theme.Surface,
-        Font = Enum.Font.GothamBold, Text = txt, TextSize = 12,
+        Size = OF(24, 24), Position = UD2(1, x, 0, 20), BackgroundColor3 = Theme.Surface,
+        Font = Enum.Font.GothamBold, Text = txt, TextSize = 13,
         TextColor3 = color or Theme.Dim, AutoButtonColor = false, ZIndex = 15,
     }, Header)
-    corner(b, 6)
-    bind(b.MouseEnter, function() TweenService:Create(b, TWEEN(0.12), { BackgroundColor3 = Theme.SurfaceHi, TextColor3 = Theme.Text }):Play() end)
-    bind(b.MouseLeave, function() TweenService:Create(b, TWEEN(0.12), { BackgroundColor3 = Theme.Surface, TextColor3 = color or Theme.Dim }):Play() end)
+    corner(b, 8)
+    bind(b.MouseEnter, function()
+        TweenService:Create(b, TWEEN(0.12), { BackgroundColor3 = Theme.SurfaceHi, TextColor3 = Theme.Text }):Play()
+    end)
+    bind(b.MouseLeave, function()
+        TweenService:Create(b, TWEEN(0.12), { BackgroundColor3 = Theme.Surface, TextColor3 = color or Theme.Dim }):Play()
+    end)
     return b
 end
 
-local MinBtn = headerBtn("—", -58)
-local CloseBtn = headerBtn("×", -32)
+local MinBtn = headerBtn("—", -60)
+local CloseBtn = headerBtn("×", -34)
 
--- barra de pestañas
+-- pestañas
 local TabBar = new("Frame", {
-    Size = UD2(1, 0, 0, 34), Position = UD2(0, 0, 0, 74), BackgroundColor3 = Theme.Bg2,
-    BackgroundTransparency = 0.35, ZIndex = 12,
+    Size = UD2(1, 0, 0, 38), Position = UD2(0, 0, 0, 80), BackgroundColor3 = Theme.Bg2,
+    BackgroundTransparency = 0.3, ZIndex = 12,
 }, Main)
-new("Frame", { Size = UD2(1, 0, 0, 1), Position = UD2(0, 0, 1, -1), BackgroundColor3 = Theme.Stroke, BorderSizePixel = 0, ZIndex = 12 }, TabBar)
+new("Frame", { Size = UD2(1, 0, 0, 1), Position = UD2(0, 0, 1, -1), BackgroundColor3 = Theme.Stroke,
+    BorderSizePixel = 0, ZIndex = 12 }, TabBar)
 
-local Body = new("Frame", { Size = UD2(1, 0, 1, -108), Position = UD2(0, 0, 0, 108), BackgroundTransparency = 1, ZIndex = 12 }, Main)
+local Body = new("Frame", { Size = UD2(1, 0, 1, -118), Position = UD2(0, 0, 0, 118), BackgroundTransparency = 1,
+    ZIndex = 12 }, Main)
 
 local TABS = { "Visual", "Combate", "Vuelo", "Ajustes" }
 local tabButtons, pages = {}, {}
-local activeTab = math.clamp(Config.UI.Tab or 1, 1, #TABS)
+local activeTab = CLAMP(Config.UI.Tab or 1, 1, #TABS)
 
 for idx, name in ipairs(TABS) do
     local b = new("TextButton", {
@@ -349,18 +405,19 @@ for idx, name in ipairs(TABS) do
     local page = new("ScrollingFrame", {
         Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1,
         CanvasSize = UD2(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Stroke,
+        ScrollBarThickness = 4, ScrollBarImageColor3 = Theme.Stroke,
         ScrollingDirection = Enum.ScrollingDirection.Y,
         Visible = idx == activeTab, ZIndex = 12,
     }, Body)
-    pad(page, 12)
-    new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, page)
+    pad(page, 14)
+    new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, page)
     pages[idx] = page
 end
 
 local function switchTab(i)
     activeTab = i
     Config.UI.Tab = i
+    queueSave()
     for k, t in pairs(tabButtons) do
         local on = k == i
         pages[k].Visible = on
@@ -375,30 +432,25 @@ switchTab(activeTab)
 
 -- pie
 local Footer = new("Frame", {
-    Size = UD2(1, 0, 0, 26), Position = UD2(0, 0, 1, -26), BackgroundColor3 = Theme.Bg2,
-    BackgroundTransparency = 0.3, ZIndex = 12,
+    Size = UD2(1, 0, 0, 30), Position = UD2(0, 0, 1, -30), BackgroundColor3 = Theme.Bg2,
+    BackgroundTransparency = 0.25, ZIndex = 12,
 }, Main)
 new("TextLabel", {
     Size = UD2(1, -24, 1, 0), Position = UD2(0, 12, 0, 0), BackgroundTransparency = 1,
     Font = Enum.Font.GothamMedium, Text = "Ara HUB  ·  guardado automático", TextSize = 9,
     TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
 }, Footer)
-local SaveDot = new("Frame", {
-    Size = OF(5, 5), Position = UD2(1, -14, 0.5, 0), AnchorPoint = V2(0.5, 0.5),
-    BackgroundColor3 = Theme.Good, ZIndex = 13,
-}, Footer)
-corner(SaveDot, 3)
 
 -- píldora minimizada
 local Pill = new("TextButton", {
-    Size = OF(112, 32), Position = UD2(0, 46, 0, 90), BackgroundColor3 = Theme.Bg,
+    Size = OF(120, 36), Position = UD2(0, 50, 0, 100), BackgroundColor3 = Theme.Bg,
     Font = Enum.Font.GothamBold, Text = "Ara HUB", TextSize = 12,
     TextColor3 = Theme.Text, AutoButtonColor = false, Visible = Config.UI.Minimized, ZIndex = 10,
 }, Screen)
-corner(Pill, 10)
-stroke(Pill, Theme.Accent, 0.45, 1)
+corner(Pill, 12)
+stroke(Pill, Theme.Accent, 0.4, 1.5)
 new("TextLabel", {
-    Size = OF(8, 8), Position = UD2(0, 10, 0.5, 0), AnchorPoint = V2(0, 0.5),
+    Size = OF(8, 8), Position = UD2(0, 14, 0.5, 0), AnchorPoint = V2(0, 0.5),
     BackgroundColor3 = Theme.Good, BackgroundTransparency = 1, Text = "●",
     TextColor3 = Theme.Good, TextSize = 10, ZIndex = 11,
 }, Pill)
@@ -411,8 +463,12 @@ local function setMinimized(on)
 end
 bind(MinBtn.MouseButton1Click, function() setMinimized(true) end)
 bind(Pill.MouseButton1Click, function() setMinimized(false) end)
+bind(CloseBtn.MouseButton1Click, function()
+    setMinimized(true)
+    task.delay(0.15, function() pcall(Unload) end)
+end)
 
------------------------------------------------------------- ARRASTRE -------
+------------------------------------------------------------- ARRASTRE --------
 do
     local dragging, off
     bind(Header.InputBegan, function(inp)
@@ -424,8 +480,8 @@ do
         if not dragging then return end
         if inp.UserInputType ~= Enum.UserInputType.MouseMovement and inp.UserInputType ~= Enum.UserInputType.Touch then return end
         local p = inp.Position - off
-        Main.Position = UD2(0, math.clamp(p.X, 0, Screen.AbsoluteSize.X - Main.AbsoluteSize.X),
-            0, math.clamp(p.Y, 0, Screen.AbsoluteSize.Y - Main.AbsoluteSize.Y))
+        Main.Position = UD2(0, CLAMP(p.X, 0, Screen.AbsoluteSize.X - Main.AbsoluteSize.X),
+            0, CLAMP(p.Y, 0, Screen.AbsoluteSize.Y - Main.AbsoluteSize.Y))
     end)
     bind(UIS.InputEnded, function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
@@ -434,15 +490,17 @@ do
     end)
 end
 
--------------------------------------------------------------- WIDGETS ------
+-------------------------------------------------------------- WIDGETS -------
 local order = 0
 local function nextOrder() order += 1; return order end
 
 local function section(page, title)
-    local f = new("Frame", { Size = UD2(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = nextOrder(), ZIndex = 12 }, page)
-    new("Frame", { Size = OF(3, 12), Position = UD2(0, 0, 0.5, 0), AnchorPoint = V2(0, 0.5), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 13 }, f)
+    local f = new("Frame", { Size = UD2(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = nextOrder(),
+        ZIndex = 12 }, page)
+    new("Frame", { Size = OF(3, 14), Position = UD2(0, 0, 0.5, 0), AnchorPoint = V2(0, 0.5),
+        BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 13 }, f)
     new("TextLabel", {
-        Size = UD2(1, -12, 1, 0), Position = UD2(0, 10, 0, 0), BackgroundTransparency = 1,
+        Size = UD2(1, -14, 1, 0), Position = UD2(0, 12, 0, 0), BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold, Text = string.upper(title), TextSize = 10,
         TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
     }, f)
@@ -450,19 +508,19 @@ local function section(page, title)
 end
 
 local function row(page, text, h)
-    h = h or 40
+    h = h or 42
     local f = new("Frame", {
         Size = UD2(1, 0, 0, h), BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.25, LayoutOrder = nextOrder(), ZIndex = 12,
+        BackgroundTransparency = 0.2, LayoutOrder = nextOrder(), ZIndex = 12,
     }, page)
-    corner(f, 9)
-    local s = stroke(f, Theme.Stroke, 0.55, 1)
-    bind(f.MouseEnter, function() TweenService:Create(s, TWEEN(0.12), { Color = Theme.SurfaceHi, Transparency = 0.2 }):Play() end)
-    bind(f.MouseLeave, function() TweenService:Create(s, TWEEN(0.12), { Color = Theme.Stroke, Transparency = 0.55 }):Play() end)
-    local centered = h <= 40
+    corner(f, 10)
+    local s = stroke(f, Theme.Stroke, 0.5, 1)
+    bind(f.MouseEnter, function() TweenService:Create(s, TWEEN(0.12), { Color = Theme.SurfaceHi, Transparency = 0.15 }):Play() end)
+    bind(f.MouseLeave, function() TweenService:Create(s, TWEEN(0.12), { Color = Theme.Stroke, Transparency = 0.5 }):Play() end)
+    local centered = h <= 42
     local lbl = new("TextLabel", {
-        Size = centered and UD2(1, -110, 1, 0) or UD2(1, -20, 0, 16),
-        Position = centered and UD2(0, 12, 0, 0) or UD2(0, 12, 0, 8),
+        Size = centered and UD2(1, -130, 1, 0) or UD2(1, -24, 0, 18),
+        Position = centered and UD2(0, 14, 0, 0) or UD2(0, 14, 0, 8),
         BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, Text = text, TextSize = 12,
         TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 13,
@@ -473,24 +531,24 @@ end
 local function toggle(page, label, get, set)
     local r = row(page, label)
     local track = new("Frame", {
-        Size = OF(38, 20), Position = UD2(1, -12, 0.5, 0), AnchorPoint = V2(1, 0.5),
+        Size = OF(42, 22), Position = UD2(1, -14, 0.5, 0), AnchorPoint = V2(1, 0.5),
         BackgroundColor3 = Theme.SurfaceHi, ZIndex = 13,
     }, r)
-    corner(track, 10)
+    corner(track, 11)
     local knob = new("Frame", {
-        Size = OF(16, 16), Position = UD2(0, 2, 0.5, 0), AnchorPoint = V2(0, 0.5),
+        Size = OF(18, 18), Position = UD2(0, 2, 0.5, 0), AnchorPoint = V2(0, 0.5),
         BackgroundColor3 = Theme.Dim, ZIndex = 14,
     }, track)
-    corner(knob, 8)
+    corner(knob, 9)
     local btn = new("TextButton", { Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 15 }, track)
 
     local function render()
         local v = get() and true or false
-        TweenService:Create(track, TWEEN(0.16), {
-            BackgroundColor3 = v and Theme.Accent or Theme.SurfaceHi, BackgroundTransparency = v and 0 or 0,
+        TweenService:Create(track, TWEEN(0.18), {
+            BackgroundColor3 = v and Theme.Accent or Theme.SurfaceHi,
         }):Play()
-        TweenService:Create(knob, TWEEN(0.16), {
-            Position = v and UD2(1, -18, 0.5, 0) or UD2(0, 2, 0.5, 0),
+        TweenService:Create(knob, TWEEN(0.18), {
+            Position = v and UD2(1, -20, 0.5, 0) or UD2(0, 2, 0.5, 0),
             BackgroundColor3 = v and Color3.new(1, 1, 1) or Theme.Dim,
         }):Play()
     end
@@ -500,16 +558,16 @@ local function toggle(page, label, get, set)
 end
 
 local function check(page, label, get, set)
-    local r = row(page, label, 34)
+    local r = row(page, label, 36)
     local box = new("Frame", {
-        Size = OF(18, 18), Position = UD2(1, -12, 0.5, 0), AnchorPoint = V2(1, 0.5),
+        Size = OF(20, 20), Position = UD2(1, -14, 0.5, 0), AnchorPoint = V2(1, 0.5),
         BackgroundColor3 = Theme.SurfaceHi, ZIndex = 13,
     }, r)
-    corner(box, 5)
+    corner(box, 6)
     local s = stroke(box, Theme.Stroke, 0.4, 1)
     local mark = new("TextLabel", {
         Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
-        Text = "✓", TextSize = 13, TextColor3 = Theme.Bg, Visible = false, ZIndex = 14,
+        Text = "✓", TextSize = 14, TextColor3 = Theme.Bg, Visible = false, ZIndex = 14,
     }, box)
     local btn = new("TextButton", { Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 15 }, box)
     local function render()
@@ -527,14 +585,14 @@ local listening
 local function keybind(page, label, get, set)
     local r = row(page, label)
     local b = new("TextButton", {
-        Size = OF(62, 22), Position = UD2(1, -58, 0.5, 0), AnchorPoint = V2(1, 0.5),
+        Size = OF(66, 24), Position = UD2(1, -62, 0.5, 0), AnchorPoint = V2(1, 0.5),
         BackgroundColor3 = Theme.SurfaceHi, Font = Enum.Font.GothamBold,
         Text = keyName(get()), TextSize = 10, TextColor3 = Theme.Text,
         AutoButtonColor = false, ZIndex = 14,
     }, r)
-    corner(b, 6)
+    corner(b, 7)
     local s = stroke(b, Theme.Stroke, 0.4, 1)
-    local ctl = { btn = b }
+    local ctl = { btn = b, set = set }
     local function render()
         local k = get()
         b.Text = k and keyName(k) or "—"
@@ -564,14 +622,14 @@ local function keybind(page, label, get, set)
 end
 
 local function slider(page, label, min, max, step, get, set, fmt)
-    local r = row(page, label, 46)
+    local r = row(page, label, 48)
     local value = new("TextLabel", {
-        Size = OF(56, 16), Position = UD2(1, -12, 0, 7), BackgroundTransparency = 1,
+        Size = OF(56, 16), Position = UD2(1, -14, 0, 8), BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold, Text = "", TextSize = 11, TextColor3 = Theme.Accent2,
         TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13,
     }, r)
     local bar = new("Frame", {
-        Size = UD2(1, -24, 0, 5), Position = UD2(0, 12, 1, -13),
+        Size = UD2(1, -26, 0, 5), Position = UD2(0, 14, 1, -14),
         BackgroundColor3 = Theme.SurfaceHi, ZIndex = 13,
     }, r)
     corner(bar, 3)
@@ -579,15 +637,16 @@ local function slider(page, label, min, max, step, get, set, fmt)
     corner(fill, 3)
     new("UIGradient", { Color = ColorSequence.new(Theme.Accent, Theme.Accent2) }, fill)
     local knob = new("Frame", {
-        Size = OF(11, 11), AnchorPoint = V2(0.5, 0.5), Position = UD2(0, 0, 0.5, 0),
+        Size = OF(12, 12), AnchorPoint = V2(0.5, 0.5), Position = UD2(0, 0, 0.5, 0),
         BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 15,
     }, bar)
     corner(knob, 6)
-    local hit = new("TextButton", { Size = UD2(1, 0, 1, 14), Position = UD2(0, 0, 0.5, -7), BackgroundTransparency = 1, Text = "", ZIndex = 16 }, bar)
+    local hit = new("TextButton", { Size = UD2(1, 0, 1, 16), Position = UD2(0, 0, 0.5, -8),
+        BackgroundTransparency = 1, Text = "", ZIndex = 16 }, bar)
     local held = false
 
     local function render()
-        local v = math.clamp(get(), min, max)
+        local v = CLAMP(get(), min, max)
         local a = (v - min) / (max - min)
         fill.Size = UD2(a, 0, 1, 0)
         knob.Position = UD2(a, 0, 0.5, 0)
@@ -595,10 +654,10 @@ local function slider(page, label, min, max, step, get, set, fmt)
     end
 
     local function apply(absX)
-        local a = math.clamp((absX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+        local a = CLAMP((absX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
         local v = min + (max - min) * a
         if step then v = ROUND(v / step) * step end
-        set(math.clamp(v, min, max))
+        set(CLAMP(v, min, max))
         render()
     end
 
@@ -622,21 +681,21 @@ local function slider(page, label, min, max, step, get, set, fmt)
 end
 
 local function segment(page, label, options, get, set)
-    local r = row(page, label, 62)
+    local r = row(page, label, 66)
     local holder = new("Frame", {
-        Size = UD2(1, -24, 0, 26), Position = UD2(0, 12, 0, 30),
-        BackgroundColor3 = Theme.SurfaceHi, BackgroundTransparency = 0.35, ZIndex = 13,
+        Size = UD2(1, -26, 0, 30), Position = UD2(0, 14, 0, 32),
+        BackgroundColor3 = Theme.SurfaceHi, BackgroundTransparency = 0.3, ZIndex = 13,
     }, r)
-    corner(holder, 7)
+    corner(holder, 8)
     local btns = {}
     for i, opt in ipairs(options) do
         local b = new("TextButton", {
-            Size = UD2(1 / #options, -3, 1, -4), Position = UD2((i - 1) / #options, 0, 0, 2),
+            Size = UD2(1 / #options, -4, 1, -6), Position = UD2((i - 1) / #options, 2, 0, 3),
             BackgroundColor3 = Theme.Surface, BackgroundTransparency = 0.4,
             Font = Enum.Font.GothamBold, Text = opt, TextSize = 10,
             TextColor3 = Theme.Dim, AutoButtonColor = false, ZIndex = 14,
         }, holder)
-        corner(b, 5)
+        corner(b, 6)
         btns[i] = { btn = b, val = opt }
         bind(b.MouseButton1Click, function() set(opt); queueSave() end)
     end
@@ -656,24 +715,24 @@ local function segment(page, label, options, get, set)
 end
 
 local function action(page, label, sub, btnText, color, fn)
-    local r = row(page, label, 44)
+    local r = row(page, label, 46)
     if sub then
         new("TextLabel", {
-            Size = UD2(1, -120, 0, 14), Position = UD2(0, 12, 0, 24), BackgroundTransparency = 1,
+            Size = UD2(1, -130, 0, 14), Position = UD2(0, 14, 0, 26), BackgroundTransparency = 1,
             Font = Enum.Font.Gotham, Text = sub, TextSize = 10, TextColor3 = Theme.Dim,
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 13,
         }, r)
     end
     local b = new("TextButton", {
-        Size = OF(78, 24), Position = UD2(1, -12, 0.5, 0), AnchorPoint = V2(1, 0.5),
+        Size = OF(84, 26), Position = UD2(1, -14, 0.5, 0), AnchorPoint = V2(1, 0.5),
         BackgroundColor3 = color or Theme.Accent, Font = Enum.Font.GothamBold,
         Text = btnText, TextSize = 10, TextColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false, ZIndex = 14,
     }, r)
-    corner(b, 6)
+    corner(b, 7)
     bind(b.MouseEnter, function() TweenService:Create(b, TWEEN(0.12), { BackgroundTransparency = 0.15 }):Play() end)
     bind(b.MouseLeave, function() TweenService:Create(b, TWEEN(0.12), { BackgroundTransparency = 0 }):Play() end)
-    bind(b.MouseButton1Click, function() fn() end)
+    bind(b.MouseButton1Click, fn)
     return r
 end
 
@@ -686,7 +745,7 @@ local function caption(page, text)
     return l
 end
 
---------------------------------------------------------------- AIMBOT ------
+------------------------------------------------------------------ AIMBOT ----
 local aiming = false
 local currentTarget, stickUntil = nil, 0
 
@@ -696,7 +755,8 @@ local FOVCircle = new("Frame", {
 }, Screen)
 corner(FOVCircle, 999)
 local fovStroke = stroke(FOVCircle, Theme.Accent, 0.35, 1.5)
-local dot = new("Frame", { Size = OF(3, 3), AnchorPoint = V2(0.5, 0.5), Position = UD2(0.5, 0, 0.5, 0), BackgroundColor3 = Theme.Accent, ZIndex = 31 }, FOVCircle)
+local dot = new("Frame", { Size = OF(3, 3), AnchorPoint = V2(0.5, 0.5), Position = UD2(0.5, 0, 0.5, 0),
+    BackgroundColor3 = Theme.Accent, ZIndex = 31 }, FOVCircle)
 corner(dot, 2)
 
 local rayParams = RaycastParams.new()
@@ -705,7 +765,9 @@ rayParams.IgnoreWater = true
 
 local function hasLOS(hrp, camPos)
     if not Config.Aim.VisibleCheck then return true end
-    rayParams.FilterDescendantsInstances = { LP.Character, hrp.Parent }
+    local lpChar = LP and LP.Character
+    if not lpChar or not hrp then return false end
+    rayParams.FilterDescendantsInstances = { lpChar, hrp.Parent }
     local hit = Workspace:Raycast(camPos, hrp.Position - camPos, rayParams)
     return hit == nil or hit.Instance:IsDescendantOf(hrp.Parent)
 end
@@ -720,7 +782,7 @@ end
 
 local function evaluate(plr, cam, mouse, fovMult)
     local char, hrp, hum = charOf(plr)
-    if not (char and hrp and hum.Health > 0) then return end
+    if not (char and hrp and hum and hum.Health > 0) then return end
     local pos = aimPoint(char, hrp)
     local sp, onScreen = cam:WorldToViewportPoint(pos)
     if not onScreen or sp.Z <= 0 then return end
@@ -734,6 +796,8 @@ local function getTarget()
     local cam = getCam()
     if not cam then return end
     local mouse = UIS:GetMouseLocation()
+    local inset = getGuiInset()
+    mouse = V2(mouse.X - inset.X, mouse.Y - inset.Y)
 
     if Config.Aim.Stick and currentTarget and os.clock() < stickUntil then
         if currentTarget.Parent and isAlive(currentTarget) and passesAim(currentTarget) then
@@ -771,34 +835,24 @@ RunService:BindToRenderStep(AIM_STEP, Enum.RenderPriority.Camera.Value + 1, func
     if not cam then return end
 
     local mouse = UIS:GetMouseLocation()
-    FOVCircle.Position = UD2(0, mouse.X, 0, mouse.Y)
+    local inset = getGuiInset()
+    FOVCircle.Position = UD2(0, mouse.X - inset.X, 0, mouse.Y - inset.Y)
     FOVCircle.Size = OF(Config.Aim.FOV * 2, Config.Aim.FOV * 2)
     FOVCircle.Visible = true
 
     local target = getTarget()
     if target then
         fovStroke.Color = Theme.Accent2
-        local alpha = 1 - math.exp(-16 * dt / math.max(Config.Aim.Smooth, 0.02))
-        cam.CFrame = cam.CFrame:Lerp(CF(cam.CFrame.Position, target), math.clamp(alpha, 0, 1))
+        local alpha = 1 - math.exp(-16 * dt / CLAMP(Config.Aim.Smooth, 0.02, 5))
+        cam.CFrame = cam.CFrame:Lerp(CF(cam.CFrame.Position, target), CLAMP(alpha, 0, 1))
     else
         fovStroke.Color = Theme.Accent
     end
 end)
 
---------------------------------------------------------------- FLY ---------
-local fly = { lv = nil, ao = nil, att = nil, conn = nil }
+-------------------------------------------------------------------- FLY -----
+local fly = { lv = nil, ao = nil, att = nil, conn = nil, part = nil }
 local held = { F = false, B = false, L = false, R = false, U = false, D = false }
-
-local function flyTarget()
-    local _, hrp, hum = charOf(LP)
-    if not hrp then return end
-    if hum.SeatPart then
-        local seat = hum.SeatPart
-        local model = seat:FindFirstAncestorOfClass("Model")
-        return (model and model.PrimaryPart) or seat, true
-    end
-    return hrp, false
-end
 
 local function flyDetach()
     for _, k in ipairs({ "lv", "ao", "att" }) do
@@ -806,6 +860,7 @@ local function flyDetach()
         if o then pcall(function() o:Destroy() end) end
         fly[k] = nil
     end
+    fly.part = nil
 end
 
 local function flyAttach(part, inVehicle)
@@ -834,12 +889,24 @@ local function flyAttach(part, inVehicle)
     ao.RigidityEnabled = false
     ao.Parent = part
     fly.ao = ao
+    fly.part = part
+end
+
+local function flyTarget()
+    local _, hrp, hum = charOf(LP)
+    if not hrp then return end
+    if hum and hum.SeatPart then
+        local seat = hum.SeatPart
+        local model = seat:FindFirstAncestorOfClass("Model")
+        return (model and model.PrimaryPart) or seat, true
+    end
+    return hrp, false
 end
 
 local function flyStep()
     local part, inVehicle = flyTarget()
     if not part then return end
-    if part ~= fly.att or not fly.att then flyAttach(part, inVehicle) end
+    if part ~= fly.part then flyAttach(part, inVehicle) end
     local cam = getCam()
     if not cam then return end
 
@@ -857,9 +924,9 @@ end
 
 local function startFly()
     if fly.conn then return end
-    local _, hrp = charOf(LP)
-    if not hrp then return end
-    flyAttach(select(1, flyTarget()), select(2, flyTarget()))
+    local part, inVehicle = flyTarget()
+    if not part then return end
+    flyAttach(part, inVehicle)
     fly.conn = bind(RunService.RenderStepped, function()
         if not fly.conn then return end
         pcall(flyStep)
@@ -879,14 +946,14 @@ local function stopFly()
     if hrp then pcall(function() hrp.AssemblyLinearVelocity = V3(0, 0, 0) end) end
 end
 
------------------------------------------------------------------ ESP --------
+------------------------------------------------------------------- ESP ------
 local espData = {}
-local espCounter = 0
 
 local function destroyESP(plr)
     local d = espData[plr]
     if not d then return end
     espData[plr] = nil
+    clearPlayerConns(plr)
     if d.healthConn then pcall(function() d.healthConn:Disconnect() end) end
     if d.hl then pcall(function() d.hl:Destroy() end) end
     if d.bb then pcall(function() d.bb:Destroy() end) end
@@ -909,22 +976,23 @@ local function createESP(plr)
     }, char)
 
     local bb = new("BillboardGui", {
-        Size = OF(168, 44), StudsOffset = V3(0, 3.1, 0), AlwaysOnTop = true,
+        Size = OF(172, 46), StudsOffset = V3(0, 3.2, 0), AlwaysOnTop = true,
         MaxDistance = math.min(Config.ESP.MaxDist, 1000), LightInfluence = 0,
     }, hrp)
 
     local frame = new("Frame", { Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1 }, bb)
-    new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 2) }, frame)
+    new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+        Padding = UDim.new(0, 2) }, frame)
 
     local tag = new("TextLabel", {
-        Size = OF(96, 14), BackgroundColor3 = Theme.Bg, BackgroundTransparency = 0.15,
+        Size = OF(100, 14), BackgroundColor3 = Theme.Bg, BackgroundTransparency = 0.15,
         Font = Enum.Font.GothamBold, Text = role and string.upper(ROLE_LABEL[role]) or "JUGADOR",
         TextSize = 9, TextColor3 = col, LayoutOrder = 1, Visible = Config.ESP.RoleTag,
     }, frame)
     corner(tag, 4)
 
     local nameLbl = new("TextLabel", {
-        Size = OF(168, 14), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
+        Size = OF(172, 14), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
         Text = plr.DisplayName, TextSize = 11, TextColor3 = Theme.Text,
         TextStrokeTransparency = 0.4, LayoutOrder = 2, Visible = Config.ESP.Names,
     }, frame)
@@ -935,23 +1003,26 @@ local function createESP(plr)
     }, frame)
 
     local barBg = new("Frame", {
-        Size = OF(96, 5), BackgroundColor3 = Theme.Bg, BackgroundTransparency = 0.25,
+        Size = OF(100, 5), BackgroundColor3 = Theme.Bg, BackgroundTransparency = 0.25,
         LayoutOrder = 4, Visible = Config.ESP.Health,
     }, frame)
     corner(barBg, 3)
-    local barFill = new("Frame", { Size = UD2(1, 0, 1, 0), BackgroundColor3 = Theme.Good, BorderSizePixel = 0 }, barBg)
+    local barFill = new("Frame", { Size = UD2(1, 0, 1, 0), BackgroundColor3 = Theme.Good, BorderSizePixel = 0 },
+        barBg)
     corner(barFill, 3)
 
-    local d = { hl = hl, bb = bb, char = char, tag = tag, nameLbl = nameLbl, distLbl = distLbl, barFill = barFill, role = role }
+    local d = { hl = hl, bb = bb, char = char, tag = tag, nameLbl = nameLbl, distLbl = distLbl,
+        barFill = barFill, role = role }
     espData[plr] = d
 
     local function paintHealth()
-        local frac = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+        local frac = CLAMP(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
         d.barFill.Size = UD2(frac, 0, 1, 0)
         d.barFill.BackgroundColor3 = Theme.Bad:Lerp(Theme.Good, frac)
     end
     paintHealth()
     d.healthConn = hum.HealthChanged:Connect(paintHealth)
+    bindPlayer(plr, hum.Died, function() destroyESP(plr) end)
 end
 
 local reconcileQueued = false
@@ -1020,43 +1091,69 @@ local function setFly(on)
     notify(on and "Vuelo activado" or "Vuelo desactivado", on and "ok" or "info")
 end
 
------------------------------------------------------------------ MENÚ -------
+------------------------------------------------------------------ NOCLIP ---
+local noclipConn = nil
+local function setNoclip(on)
+    Config.Noclip.Enabled = on
+    if on then
+        noclipConn = bind(RunService.Stepped, function()
+            local char = charOf(LP)
+            if char then
+                for _, v in ipairs(char:GetDescendants()) do
+                    if v:IsA("BasePart") then
+                        pcall(function() v.CanCollide = false end)
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConn then
+            pcall(function() noclipConn:Disconnect() end)
+            noclipConn = nil
+        end
+    end
+    queueSave()
+    notify(on and "Noclip activado" or "Noclip desactivado", on and "ok" or "info")
+end
+
+------------------------------------------------------------------- MENÚ -----
 -- VISUAL
 local pageV = pages[1]
 section(pageV, "Objetivos")
 local espW = toggle(pageV, "ESP", function() return Config.ESP.Enabled end, setESP)
+
 local roleChecks = {}
 local roleCounters = {}
 
 for _, role in ipairs(ROLE_ORDER) do
     local rr = new("Frame", {
-        Size = UD2(1, 0, 0, 36), BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.25, LayoutOrder = nextOrder(), ZIndex = 12,
+        Size = UD2(1, 0, 0, 38), BackgroundColor3 = Theme.Surface,
+        BackgroundTransparency = 0.2, LayoutOrder = nextOrder(), ZIndex = 12,
     }, pageV)
-    corner(rr, 9)
-    local rs = stroke(rr, Theme.Stroke, 0.55, 1)
+    corner(rr, 10)
+    local rs = stroke(rr, Theme.Stroke, 0.5, 1)
 
     local swatch = new("Frame", {
-        Size = OF(5, 18), Position = UD2(0, 12, 0.5, 0), AnchorPoint = V2(0, 0.5),
+        Size = OF(5, 20), Position = UD2(0, 14, 0.5, 0), AnchorPoint = V2(0, 0.5),
         BackgroundColor3 = roleColor(role), ZIndex = 13,
     }, rr)
     corner(swatch, 3)
 
     new("TextLabel", {
-        Size = UD2(1, -140, 1, 0), Position = UD2(0, 28, 0, 0), BackgroundTransparency = 1,
+        Size = UD2(1, -160, 1, 0), Position = UD2(0, 30, 0, 0), BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium, Text = ROLE_LABEL[role], TextSize = 12,
         TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
     }, rr)
 
     local count = new("TextLabel", {
-        Size = OF(30, 14), Position = UD2(1, -44, 0.5, 0), AnchorPoint = V2(1, 0.5),
+        Size = OF(34, 16), Position = UD2(1, -48, 0.5, 0), AnchorPoint = V2(1, 0.5),
         BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = "0",
-        TextSize = 10, TextColor3 = roleColor(role), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13,
+        TextSize = 11, TextColor3 = roleColor(role), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13,
     }, rr)
     roleCounters[role] = count
 
     local overlay = new("TextButton", {
-        Size = UD2(1, -44, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 12,
+        Size = UD2(1, -48, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 12,
     }, rr)
 
     local cb = check(rr, "", function() return Config.ESP.Roles[role] end, function(v)
@@ -1064,7 +1161,6 @@ for _, role in ipairs(ROLE_ORDER) do
         scheduleReconcile()
     end)
     roleChecks[role] = cb
-    -- el check se dibuja encima del overlay: lo reposicionamos
     cb.render()
 
     bind(overlay.MouseButton1Click, function()
@@ -1073,8 +1169,8 @@ for _, role in ipairs(ROLE_ORDER) do
         scheduleReconcile()
         queueSave()
     end)
-    bind(rr.MouseEnter, function() TweenService:Create(rs, TWEEN(0.12), { Color = roleColor(role), Transparency = 0.25 }):Play() end)
-    bind(rr.MouseLeave, function() TweenService:Create(rs, TWEEN(0.12), { Color = Theme.Stroke, Transparency = 0.55 }):Play() end)
+    bind(rr.MouseEnter, function() TweenService:Create(rs, TWEEN(0.12), { Color = roleColor(role), Transparency = 0.2 }):Play() end)
+    bind(rr.MouseLeave, function() TweenService:Create(rs, TWEEN(0.12), { Color = Theme.Stroke, Transparency = 0.5 }):Play() end)
 end
 
 section(pageV, "Apariencia")
@@ -1100,7 +1196,7 @@ local espKeyW = keybind(pageV, "Tecla de ESP", function() return keyOf(Config.ES
     Config.ESP.Key = k and k.Name or nil
 end)
 
-caption(pageV, "Clic derecho sobre un atajo lo borra. Todo se guarda en disco.")
+caption(pageV, "Clic derecho sobre un atajo lo borra. Todo se guarda en disco automáticamente.")
 
 -- COMBATE
 local pageC = pages[2]
@@ -1125,7 +1221,7 @@ local fovW = slider(pageC, "Campo de visión (FOV)", 30, 600, 5,
     function() return Config.Aim.FOV end,
     function(v) Config.Aim.FOV = v; FOVCircle.Size = OF(v * 2, v * 2) end)
 
-local smoothW = slider(pageC, "Suavizado", 0.05, 1, 0.01,
+local smoothW = slider(pageC, "Suavizado", 0.05, 2, 0.01,
     function() return Config.Aim.Smooth end,
     function(v) Config.Aim.Smooth = v end,
     function(v) return string.format("%.2f", v) end)
@@ -1137,7 +1233,7 @@ local stickW = toggle(pageC, "Fijar objetivo", function() return Config.Aim.Stic
     Config.Aim.Stick = v
 end)
 
-caption(pageC, "El aimbot usa el clic derecho (o el botón táctil). El suavizado es independiente de los FPS.")
+caption(pageC, "El aimbot se activa manteniendo clic derecho (o el botón táctil AIM).")
 
 -- VUELO
 local pageF = pages[3]
@@ -1150,9 +1246,15 @@ local speedW = slider(pageF, "Velocidad", 20, 400, 5,
     function() return Config.Fly.Speed end,
     function(v) Config.Fly.Speed = v end)
 
+section(pageF, "Noclip")
+local noclipW = toggle(pageF, "Activar noclip", function() return Config.Noclip.Enabled end, setNoclip)
+local noclipKeyW = keybind(pageF, "Tecla de noclip", function() return keyOf(Config.Noclip.Key) end, function(k)
+    Config.Noclip.Key = k and k.Name or nil
+end)
+
 section(pageF, "Controles")
-caption(pageF, "W / S adelante y atrás · A / D lateral · Espacio y Ctrl vertical. En móvil usa la cruceta inferior izquierda.")
-caption(pageF, "Dentro de un vehículo el vuelo se aplica al chasis, sin tocar tu Humanoid.")
+caption(pageF, "W / S adelante y atrás · A / D lateral · Espacio y Ctrl vertical.")
+caption(pageF, "En móvil usa la cruceta inferior izquierda. Dentro de un vehículo el vuelo se aplica al chasis.")
 
 -- AJUSTES
 local pageA = pages[4]
@@ -1164,11 +1266,22 @@ action(pageA, "Guardar configuración", "Escribe ahora en disco", "Guardar", The
     saveConfig(); notify("Configuración guardada", "ok")
 end)
 
-action(pageA, "Restablecer", "Vuelve a los valores por defecto", "Restablecer", Theme.Warn, function()
+action(pageA, "Restablecer valores", "Vuelve a los valores por defecto", "Restablecer", Theme.Warn, function()
     Config = deepCopy(DEFAULTS)
     saveConfig()
+    -- re-renderizar widgets clave
+    pcall(function()
+        espW.render(); aimW.render(); flyW.render(); noclipW.render()
+        maxDistW.render(); healthW.render(); nameW.render(); distW.render(); tagW.render()
+        fovW.render(); smoothW.render(); speedW.render()
+        losW.render(); stickW.render()
+        espKeyW.render(); aimKeyW.render(); flyKeyW.render(); noclipKeyW.render()
+        menuKeyW.render()
+        for _, cb in pairs(roleChecks) do cb.render() end
+        for _, c in pairs(tabButtons) do c.render() end
+    end)
+    switchTab(1)
     notify("Valores restablecidos", "warn")
-    task.delay(0.35, function() pcall(Unload); task.wait(0.1); pcall(loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/TU_USUARIO/TU_REPO@main/arahab.lua"))) end)
 end)
 
 section(pageA, "Sesión")
@@ -1179,9 +1292,6 @@ end)
 
 ------------------------------------------------------------------ INPUT -----
 local function onKey(k, down)
-    if not Config.ESP.Enabled and not Config.Aim.Enabled and not Config.Fly.Enabled and k ~= keyOf(Config.MenuKey) then
-        -- sigue evaluando igualmente, es solo un atajo
-    end
     if k == keyOf(Config.MenuKey) then
         local vis = not Main.Visible
         setMinimized(false)
@@ -1193,6 +1303,7 @@ local function onKey(k, down)
     if Config.ESP.Key and k == keyOf(Config.ESP.Key) then setESP(not Config.ESP.Enabled); return end
     if Config.Aim.Key and k == keyOf(Config.Aim.Key) then setAim(not Config.Aim.Enabled); return end
     if Config.Fly.Key and k == keyOf(Config.Fly.Key) then setFly(not Config.Fly.Enabled); return end
+    if Config.Noclip.Key and k == keyOf(Config.Noclip.Key) then setNoclip(not Config.Noclip.Enabled); return end
 
     if not down then return end
     if k == Enum.KeyCode.W then held.F = true
@@ -1211,7 +1322,7 @@ bind(UIS.InputBegan, function(inp)
         local l = listening
         listening = nil
         l.btn.BackgroundColor3 = Theme.SurfaceHi
-        l.set and l.set(inp.KeyCode) or nil
+        if l.set then l.set(inp.KeyCode) end
         pcall(l.render)
         queueSave()
         return
@@ -1245,18 +1356,18 @@ bind(UIS.InputEnded, function(inp)
     end
 end)
 
---------------------------------------------------------------- TÁCTIL -------
+------------------------------------------------------------- TACTIL ----------
 local TOUCH = UIS.TouchEnabled and not UIS.KeyboardEnabled
 local TouchUI = new("Frame", { Size = UD2(1, 0, 1, 0), BackgroundTransparency = 1, Visible = TOUCH, ZIndex = 25 }, Screen)
 
 local AimBtn = new("TextButton", {
-    Size = OF(64, 64), Position = UD2(1, -84, 1, -150), AnchorPoint = V2(1, 1),
+    Size = OF(66, 66), Position = UD2(1, -88, 1, -160), AnchorPoint = V2(1, 1),
     BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.25,
     Font = Enum.Font.GothamBold, Text = "AIM", TextSize = 12,
     TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, ZIndex = 26,
 }, TouchUI)
-corner(AimBtn, 32)
-stroke(AimBtn, Theme.Accent2, 0.4, 1)
+corner(AimBtn, 34)
+stroke(AimBtn, Theme.Accent2, 0.4, 1.5)
 
 bind(AimBtn.InputBegan, function(inp)
     if inp.UserInputType == Enum.UserInputType.Touch then
@@ -1272,16 +1383,16 @@ bind(AimBtn.InputEnded, function(inp)
 end)
 
 local DPad = new("Frame", {
-    Size = OF(112, 112), Position = UD2(0, 24, 1, -136), AnchorPoint = V2(0, 1),
+    Size = OF(116, 116), Position = UD2(0, 26, 1, -146), AnchorPoint = V2(0, 1),
     BackgroundTransparency = 1, ZIndex = 26,
 }, TouchUI)
 local function dpadBtn(txt, x, y, flag)
     local b = new("TextButton", {
-        Size = OF(34, 34), Position = UD2(0, x, 0, y), BackgroundColor3 = Theme.Surface,
+        Size = OF(36, 36), Position = UD2(0, x, 0, y), BackgroundColor3 = Theme.Surface,
         BackgroundTransparency = 0.3, Font = Enum.Font.GothamBold, Text = txt,
         TextSize = 14, TextColor3 = Theme.Text, AutoButtonColor = false, ZIndex = 27,
     }, DPad)
-    corner(b, 8)
+    corner(b, 10)
     bind(b.InputBegan, function(inp)
         if inp.UserInputType == Enum.UserInputType.Touch then held[flag] = true end
     end)
@@ -1289,19 +1400,19 @@ local function dpadBtn(txt, x, y, flag)
         if inp.UserInputType == Enum.UserInputType.Touch then held[flag] = false end
     end)
 end
-dpadBtn("▲", 39, 0, "F")
-dpadBtn("▼", 39, 74, "B")
-dpadBtn("◀", 0, 37, "L")
-dpadBtn("▶", 78, 37, "R")
-dpadBtn("↑", 39, 37, "U")
-dpadBtn("↓", 78, 0, "D")
+dpadBtn("▲", 40, 0, "F")
+dpadBtn("▼", 40, 76, "B")
+dpadBtn("◀", 0, 38, "L")
+dpadBtn("▶", 80, 38, "R")
+dpadBtn("↑", 40, 38, "U")
+dpadBtn("↓", 80, 0, "D")
 
 ----------------------------------------------------------------- VIDA -------
 local function onChar(char)
     hardenCharacter(char)
     local hum = char:WaitForChild("Humanoid", 10)
     if hum then
-        bind(hum.Died, function()
+        bindPlayer(char, hum.Died, function()
             if Config.Fly.Enabled then
                 stopFly()
                 task.delay(1.6, function()
@@ -1310,7 +1421,9 @@ local function onChar(char)
             end
         end)
     end
-    if Config.Fly.Enabled then task.delay(0.7, function() if Screen.Parent then pcall(startFly) end end) end
+    if Config.Fly.Enabled then
+        task.delay(0.7, function() if Screen.Parent then pcall(startFly) end end)
+    end
     scheduleReconcile()
 end
 
@@ -1318,26 +1431,30 @@ bind(LP.CharacterAdded, onChar)
 if LP.Character then task.spawn(onChar, LP.Character) end
 
 bind(Players.PlayerAdded, function(plr)
-    bind(plr.Changed, function(prop)
+    bindPlayer(plr, plr.Changed, function(prop)
         if prop == "Team" then scheduleReconcile() end
     end)
     scheduleReconcile()
 end)
 for _, plr in ipairs(Players:GetPlayers()) do
     if plr ~= LP then
-        bind(plr.Changed, function(prop)
+        bindPlayer(plr, plr.Changed, function(prop)
             if prop == "Team" then scheduleReconcile() end
         end)
     end
 end
-bind(Players.PlayerRemoving, destroyESP)
+bind(Players.PlayerRemoving, function(plr)
+    clearPlayerConns(plr)
+    destroyESP(plr)
+end)
 
------------------------------------------------------------- BUCLE ESTADO ----
+----------------------------------------------------------- BUCLE ESTADO ----
+local lastRender = {}
 task.spawn(function()
     while Screen.Parent do
         local ok = pcall(function()
             local cam = getCam()
-            local visible, count, fps = 0, 0, 0
+            local visible, count = 0, 0
 
             for plr, d in pairs(espData) do
                 local role = roleOf(plr)
@@ -1356,20 +1473,17 @@ task.spawn(function()
             end
 
             for role, lbl in pairs(roleCounters) do
-                lbl.Text = tostring(visible > 0 and 0 or 0)
+                lbl.Text = tostring(count and 0 or 0)
             end
 
-            -- recuento real por rol
             local byRole = { Prisoner = 0, Criminal = 0, Police = 0 }
             for plr in pairs(espData) do
                 local r = roleOf(plr)
-                if r then byRole[r] += 1 end
+                if r then byRole[r] = (byRole[r] or 0) + 1 end
             end
             for role, lbl in pairs(roleCounters) do
                 lbl.Text = tostring(byRole[role] or 0)
             end
-
-            if espCounter then espCounter.Text = string.format("%d activos", visible) end
 
             if StatusLbl then
                 StatusLbl.Text = string.format("%d jugadores · %s", #Players:GetPlayers(),
@@ -1377,14 +1491,8 @@ task.spawn(function()
                 StatusDot.BackgroundColor3 = Config.Aim.Enabled and Theme.Accent2 or Theme.Good
             end
         end)
+        if not ok then warn("[Ara] Error en bucle de estado") end
         task.wait(0.1)
-    end
-end)
-
-task.spawn(function()
-    while Screen.Parent do
-        for _, w in pairs(roleChecks) do pcall(w.render) end
-        task.wait(0.35)
     end
 end)
 
@@ -1395,11 +1503,12 @@ task.spawn(function()
     end
 end)
 
------------------------------------------------------------------ UNLOAD -----
+------------------------------------------------------------------ UNLOAD ----
 local function Unload()
     unbindAll()
     pcall(function() RunService:UnbindFromRenderStep(AIM_STEP) end)
     pcall(stopFly)
+    setNoclip(false)
     clearAllESP()
     saveConfig()
     pcall(function() Screen:Destroy() end)
@@ -1407,13 +1516,14 @@ local function Unload()
 end
 
 getgenv().AraHub = {
-    Version = "5.0.0",
+    Version = "5.1.0",
     Unload = Unload,
     Config = Config,
 }
 
 if Config.ESP.Enabled then scheduleReconcile() end
 if Config.Fly.Enabled then task.delay(1, function() pcall(startFly) end) end
+if Config.Noclip.Enabled then task.delay(1, function() setNoclip(true) end) end
 
-notify("Ara HUB v5 cargado", "ok")
+notify("Ara HUB v5.1.0 cargado", "ok")
 notify("Derecha: aim · " .. keyName(keyOf(Config.MenuKey)) .. ": menú", "info")

@@ -1,7 +1,7 @@
 # script-jailbreak
 
 > **Estado:** activo. Repositorio de scripts LUA para **Jailbreak** (Roblox).  
-> **Script incluido:** `TiendasAraScript.lua` (v3.0.0) — hub con menú GUI, aimbot, ESP multirol, esqueletos, fly y noclip.
+> **Script incluido:** `TiendasAraScript.lua` (v5.1.0) — hub con menú GUI, aimbot, ESP multirol, fly, noclip y persistencia en disco.
 
 [![Lua](https://img.shields.io/badge/Lua-5.x-blue?logo=lua&logoColor=white)](https://www.lua.org/)
 [![Roblox](https://img.shields.io/badge/Roblox-Jailbreak-red?logo=roblox&logoColor=white)](https://www.roblox.com/)
@@ -18,12 +18,12 @@ El script principal (`TiendasAraScript.lua`) es un ejecutor LocalScript con una 
 
 | Módulo | Descripción |
 |--------|-------------|
-| **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de movimiento de cámara. |
+| **Aimbot** | Apunta automáticamente al jugador más cercano dentro de un FOV circular. Soporta selección por equipo (Todos / Prisionero / Criminal / Policía) y suavizado de movimiento de cámara independiente de los FPS. |
 | **ESP** | Resalta jugadores a través de paredes con `Highlight` y `BillboardGui`: nombre, distancia, barra de vida y máximo de distancia. Filtrado por roles (Prisionero, Criminal, Policía). |
-| **Esqueletos** | Dibuja el esqueleto de otros jugadores usando líneas (`Drawing`) o `Beam` como fallback, coloreados por rol. |
-| **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Incluye corrección anti-retroceso y anti-atrapamiento. |
+| **Fly** | Vuela a pie y dentro de vehículos con física suave (WASD, Espacio sube, Ctrl/Shift baja). Corrige retroceso y evita quedarse atrapado. |
 | **Noclip** | Desactiva colisiones del personaje local para atravesar paredes y objetos. |
-| **GUI** | Menú propio con tema oscuro, secciones, toggles, sliders, binds rebindables y contadores en tiempo real. |
+| **GUI** | Menú propio con tema oscuro, pestañas animadas, toggles, sliders, binds rebindables, notificaciones, minimizar, cierre con Escape y controles táctiles para móvil. |
+| **Persistencia** | Configuración guardada automáticamente en disco (`AraHub/config.json`) y restaurada al cargar. |
 
 ## Controles por defecto
 
@@ -68,7 +68,9 @@ script-jailbreak/
 ├── README.md               # Este archivo
 ├── .gitignore              # Ignorados de Git para proyectos LUA
 ├── AGENTS.md               # Reglas para agentes de IA
-├── TiendasAraScript.lua    # Script principal (v3.0.0)
+├── TiendasAraScript.lua    # Script principal (v5.1.0)
+├── loader.lua              # Cargador para loadstring (Solara / Xeno)
+├── version.json            # Metadata de versión para el cargador
 ├── src/                    # Scripts adicionales (por crear)
 ├── docs/                   # Documentación adicional (por crear)
 └── tests/                  # Pruebas de los scripts (por crear)
