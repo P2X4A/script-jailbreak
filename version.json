@@ -1,0 +1,6 @@
+{
+  "version": "5.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/TiendasAraScript.lua",
+  "loader": "https://cdn.jsdelivr.net/gh/P2X4A/script-jailbreak@main/loader.lua",
+  "notes": "v5.0.0 - reescritura completa: aim con linea de vision y suavizado por dt, ESP por eventos, vuelo con constraints modernos, UI con pestanas, persistencia y controles tactiles."
+}
